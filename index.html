@@ -1,0 +1,2181 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code en VS Code · Guía esencial</title>
+<script>try{ const t=localStorage.getItem("tema"); if(t==="light"||t==="dark") document.documentElement.dataset.theme=t; }catch(e){}</script>
+<style>
+/* Guía esencial de Claude Code en VS Code.
+   Verde = correcto, rojo = destructivo.
+   Las unidades se acompañan de ejercicios prácticos con el laboratorio simulado. */
+:root{
+  --bg:#ffffff; --surface:#ffffff; --surface-2:#eef7fd; --ink:#0b2742; --muted:#4b6680; --line:#cfe6f5;
+  --accent:#0769ad; --accent-soft:#eef7fd; --accent-dk:#054a7a; --indigo:#0769ad; --indigo-soft:#eef7fd;
+  --ok:#0b8763; --ok-soft:#dcf3ea; --bad:#cc3434; --bad-soft:#fbe3e3; --warn:#a06600; --warn-soft:#fbf0d9;
+  --ok-ink:#07704f; --warn-ink:#875400; --bad-ink:#b02424; --on-accent:#ffffff;
+  --code-bg:#0b2742; --code-ink:#ffffff;
+  --f-display:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans",Arial,sans-serif; --f-body:var(--f-display);
+  --f-mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+  --r:6px; color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#071a2c; --surface:#0b2742; --surface-2:#10324f; --ink:#e8f3fb; --muted:#9fbad0; --line:#1d4566;
+  --accent:#7acef4; --accent-soft:#10324f; --accent-dk:#b6e4fa; --indigo:#7acef4; --indigo-soft:#133a5a;
+  --ok:#3dcc9c; --ok-soft:#123327; --bad:#ff7070; --bad-soft:#3a1a1d; --warn:#f0b443; --warn-soft:#382a10;
+  --ok-ink:#3dcc9c; --warn-ink:#f0b443; --bad-ink:#ff7070; --on-accent:#0b2742;
+  --code-bg:#041220; --code-ink:#e8f3fb; color-scheme:dark; }
+
+*{box-sizing:border-box}
+::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+html{accent-color:var(--accent);scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+html,body{margin:0}
+html{font-size:clamp(16px,9px + .5vw,19px)}  /* proyección: todo lo medido en rem crece en pantallas anchas */
+body{background:var(--bg);color:var(--ink);font:400 1.0625rem/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--f-display);line-height:1.15;text-wrap:balance;margin:0 0 .5em}
+h2{font-size:1.75rem;font-weight:700}
+h3{font-size:1.15em;font-weight:700}
+p{margin:0 0 .8em}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+code,kbd{font-family:var(--f-mono);font-size:.88em}
+:not(pre)>code{background:var(--surface-2);color:var(--accent-dk);padding:.1em .35em;border-radius:4px;white-space:nowrap}
+kbd{border:1px solid var(--line);border-bottom-width:2px;padding:0 .35em;border-radius:5px;background:var(--surface);white-space:nowrap}
+img{max-width:100%;height:auto;display:block}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:.45em .7em;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-family:var(--f-display);font-weight:700;font-size:.92em;background:var(--surface-2)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.tw table th:first-child,.tw table td:first-child{padding-left:.9em}
+.tw td code{white-space:normal}
+.cmd td:first-child{min-width:200px}
+
+/* ── estructura ───────────────────────────────── */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 20px;min-height:3.5rem;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{font:700 1.02rem var(--f-mono);white-space:nowrap;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--accent)}
+.brand svg{flex:none}
+.topbar .sp{flex:1}
+.toc-btn{display:none}
+.btn{font:600 .95rem var(--f-body);border:1px solid var(--accent);background:var(--surface);color:var(--accent);padding:.4em .85em;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:.45em;text-decoration:none}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{background:var(--accent-dk);border-color:var(--accent-dk)}
+.btn.small{font-size:.85rem;padding:.3em .7em}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.layout{display:grid;grid-template-columns:310px minmax(0,1fr)}
+.sidebar{position:sticky;top:3.5rem;height:calc(100vh - 3.5rem);overflow:auto;padding:18px 14px 40px 20px;border-right:1px solid var(--line);font-size:.76rem}
+.sidebar ol{list-style:none;margin:0;padding:0}
+.sidebar .u{margin-bottom:10px}
+.sidebar .u>a{display:flex;gap:8px;font-family:var(--f-display);font-weight:700;color:var(--ink);text-decoration:none;padding:4px 6px;border-radius:8px}
+.sidebar .u>a .n{color:var(--accent);min-width:1.4em}
+.sidebar .u ol a{display:block;color:var(--muted);text-decoration:none;padding:2px 6px 2px 2.3em;border-radius:6px;line-height:1.35}
+.sidebar a:hover{background:var(--surface-2);color:var(--ink)}
+.sidebar a.on,.sidebar .u ol a.on,.sidebar a.on .n{background:var(--accent);color:var(--on-accent)}
+main{padding:24px clamp(16px,3vw,48px) 80px;min-width:0;overflow-x:hidden}
+
+/* ── diapositivas ─────────────────────────────── */
+.slide{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:clamp(20px,3vw,40px);margin:0 auto 22px;max-width:74rem;scroll-margin-top:72px;position:relative}
+.slide .kicker{font:700 .8rem var(--f-display);letter-spacing:.05em;text-transform:uppercase;color:var(--accent);margin-bottom:.4em;display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+.slide .lead{font-size:1.12em;color:var(--muted);max-width:70ch}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,3vw,36px);align-items:start}
+.cols.wide-l{grid-template-columns:1.35fr 1fr}
+.cols.wide-r{grid-template-columns:1fr 1.35fr}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.cols4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stack{display:grid;gap:14px;min-width:0}
+.cols>*,.stack>*{min-width:0}
+.prose{max-width:72ch}
+.prose ul,.prose ol{padding-left:1.25em;margin:0 0 .8em}
+.prose li{margin:.25em 0}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;background:var(--surface)}
+.card h3,.card h4{margin-bottom:.35em}
+.card p:last-child{margin-bottom:0}
+.card.tint{background:var(--surface-2);border-color:transparent}
+.card.ok{border:2px solid var(--ok)} .card.bad{border:2px solid var(--bad)} .card.warn{border:2px solid var(--warn)} .card.ind{border:2px solid var(--indigo)} .card.cop{border:2px solid var(--accent)}
+.card .big{font:700 2em/1 var(--f-display);color:var(--accent);display:block;margin-bottom:.2em}
+.callout{--c:var(--indigo);--s:var(--indigo-soft);background:var(--s);border-left:4px solid var(--c);padding:.75rem 1rem;margin:.6em 0;line-height:1.55}
+.callout code,.card code{overflow-wrap:anywhere} /* rutas y URLs largas no salen de la caja */
+.callout.warn{--c:var(--warn);--s:var(--warn-soft)}
+.callout.bad{--c:var(--bad);--s:var(--bad-soft)}
+.callout.ok{--c:var(--ok);--s:var(--ok-soft)}
+.callout.copper{--c:var(--accent);--s:var(--accent-soft)}
+.callout b:first-child{font-family:var(--f-display)}
+.callout p:last-child{margin-bottom:0}
+.pill{display:inline-block;white-space:nowrap;padding:.08em .6em;border-radius:999px;font:700 .72em var(--f-display);letter-spacing:.05em;text-transform:uppercase;vertical-align:middle}
+.pill.ok{background:var(--ok-soft);color:var(--ok-ink)} .pill.bad{background:var(--bad-soft);color:var(--bad-ink)} .pill.warn{background:var(--warn-soft);color:var(--warn-ink)} .pill.ind{background:var(--indigo-soft);color:var(--indigo)}
+.unit-cover{display:grid;grid-template-columns:auto 1fr;gap:clamp(16px,4vw,48px);align-items:center;background:linear-gradient(135deg,var(--surface) 55%,var(--accent-soft))}
+.hero .choose{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:1.2em 0 .4em;max-width:600px}
+.hero .choose a{display:block;padding:16px 18px;border-radius:var(--r);border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#fff;text-decoration:none;transition:background .15s,border-color .15s}
+.hero .choose a:hover,.hero .choose a:focus-visible{background:rgba(255,255,255,.14);border-color:#7acef4}
+.hero .choose .ico{font-size:1.6em;display:block;line-height:1.2}
+.hero .choose b{display:block;font:700 1.3em var(--f-display)}
+.hero .choose small{display:block;color:#cfe6f5;margin-top:.2em}
+body.present .hero.active .choose{margin-left:auto;margin-right:auto;text-align:left}
+@media (max-width:600px){ .hero .choose{grid-template-columns:1fr} }
+.units a.lab-link{border-color:var(--accent);background:var(--accent-soft)}
+.goal code,.lab-ex code{overflow-wrap:anywhere;white-space:normal}
+.lab-sum{margin:.8em 0 0;padding:10px 14px;border-radius:8px;background:var(--ok-soft);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent);line-height:1.5}
+.unit-cover .num{font:700 clamp(5rem,12vw,9rem)/0.9 var(--f-display);color:var(--accent);letter-spacing:-.04em}
+.unit-cover h2{font-size:clamp(1.9rem,3.6vw,2.8rem)}
+.unit-cover ul{margin:.3em 0 0;padding-left:1.1em;color:var(--muted)}
+details{border:1px solid var(--line);border-radius:10px;padding:.5em .9em;margin:.5em 0;background:var(--surface)}
+details summary{cursor:pointer;font-weight:700;color:var(--indigo)}
+details[open] summary{margin-bottom:.4em}
+
+/* ── ejercicios ───────────────────────────────── */
+.ex h2{margin-bottom:.35em}
+.ex .sit{font-size:1.05em}
+.ex .goal{margin:0;padding-left:1.25em}
+.ex .goal li{margin:.25em 0}
+.cmds{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:.6em}
+.cmds>span{font:700 .75em var(--f-display);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.cmds code{background:var(--indigo-soft);color:var(--indigo);font-weight:600}
+details.pre{border:none;background:none;padding:0;margin:-.2em 0 .6em}
+details.pre>summary{display:inline-block;font-size:.9em;padding:.15em .7em;border-radius:999px;background:var(--indigo-soft)}
+details.pre[open]{background:var(--indigo-soft);border-radius:var(--r);padding:.5em .9em}
+details.pre[open]>summary{background:none;padding:0}
+details.pre>summary{list-style:none}
+details.pre>summary::-webkit-details-marker{display:none}
+details.pre>summary::after{content:"";display:inline-block;width:.42em;height:.42em;margin:0 .15em .22em .6em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s ease-out;vertical-align:middle}
+details.pre[open]>summary::after{transform:translateY(.2em) rotate(-135deg)}
+details.pre p{margin:.3em 0;font-size:.95em}
+details.pre>summary small{font-weight:400;color:var(--muted)}
+.ficha{width:100%;border-collapse:collapse;font-size:.92em;margin:.5em 0 .2em}
+.ficha th{text-align:left;white-space:nowrap;vertical-align:top;padding:.3em .9em .3em 0;color:var(--indigo);font-weight:700}
+.ficha td{padding:.3em 0;border:0;background:none}
+.ficha th{background:none;border:0}
+.ficha code{overflow-wrap:anywhere}
+.lab-ex .ficha tr,.lab-ex .ficha th,.lab-ex .ficha td{display:block}
+.lab-ex .ficha th{padding-bottom:0}
+.lab-ex .ficha tr+tr td{border-top:0}
+.ficha tr+tr th,.ficha tr+tr td{border-top:1px solid color-mix(in srgb,var(--indigo) 18%,transparent)}
+details.sol{border:2px solid var(--ok-soft);background:var(--surface);padding:.6em 1em;margin-top:1em}
+details.sol>summary{color:var(--ok);font-family:var(--f-display);font-size:1rem;list-style:none;display:flex;align-items:center;gap:.5em}
+details.sol>summary::-webkit-details-marker{display:none}
+details.sol>summary::before{content:"▸";transition:transform .15s}
+details.sol[open]>summary::before{transform:rotate(90deg)}
+.real{margin-top:.8em;font-size:.95em}
+
+/* código: comando / # comentario / │ salida / > mensaje dentro de Claude Code */
+pre{background:var(--code-bg);color:var(--code-ink);border-radius:var(--r);padding:14px 16px;overflow-x:auto;font:400 .86rem/1.55 var(--f-mono);margin:.5em 0;position:relative}
+pre .ln{display:block}
+pre .c{color:#8fb0cc;font-style:italic}
+pre .g{color:#7acef4;font-weight:600}
+pre .pr{color:#7acef4;font-weight:700}
+pre .pt{color:#fff}
+pre .o{display:block;color:#b7d3ea;background:rgba(255,255,255,.04);border-left:3px solid #1d5a8a;padding-left:10px;margin-left:-6px}
+pre .add{color:#9ece6a} pre .del{color:#ff7a90}
+pre.txt{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
+pre.txt .c{color:var(--muted)}
+.codewrap{position:relative}
+.codewrap .copy{position:absolute;top:8px;right:8px;z-index:2;background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:.4em 0}
+.tabs button{font:600 .88em var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:.3em .8em;border-radius:6px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+
+/* bucle agéntico */
+.loop{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;counter-reset:lp}
+.loop .card{position:relative;border-width:2px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.loop .card[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.loop .card b{font-family:var(--f-display);display:block}
+.loop .card small{color:var(--muted)}
+.loop .card::before{counter-increment:lp;content:counter(lp);font:700 1.6em var(--f-display);color:var(--accent);display:block}
+.ctxbar{display:flex;height:34px;border-radius:10px;overflow:hidden;border:1px solid var(--line);font:600 .8em var(--f-mono)}
+.ctxbar span{display:flex;align-items:center;justify-content:center;color:#fff;white-space:nowrap;overflow:hidden}
+.tree{font:500 .86em/1.6 var(--f-mono);background:var(--surface-2);border-radius:var(--r);padding:12px 16px;white-space:pre;overflow-x:auto}
+.tree b{color:var(--accent)} .tree i{color:var(--muted);font-style:normal}
+
+/* portada */
+.hero{max-width:74rem;margin:0 auto 22px;border-radius:12px;padding:clamp(24px,5vw,56px);background:radial-gradient(1200px 400px at 100% 0%,rgba(122,206,244,.3),transparent 60%),linear-gradient(160deg,#0b2742,#054a7a 60%,#0769ad);color:#eef7fd;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(2.1rem,4.8vw,3.7rem);font-weight:700;letter-spacing:-.02em;max-width:17ch}
+.hero .sub{font-size:1.2em;color:#cfe6f5;max-width:58ch}
+.hero .meta{font-size:.95rem;color:#b7d3ea;margin-top:1.2em}
+.hero .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:1.4em}
+.hero .btn{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.35)}
+.hero .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.hero canvas{position:absolute;right:-20px;top:0;width:min(520px,58%);height:auto;opacity:.55;pointer-events:none}
+.hero .inner{position:relative;z-index:1}
+.logos-main{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:1.4em}
+.logos-main .main{background:#fff;border-radius:12px;padding:10px 16px}
+.logos-main .main img{height:54px;width:auto}
+.ia-decl{display:flex;align-items:center;gap:14px;font-size:.85rem;line-height:1.4;border-left:4px solid var(--accent);padding:10px 14px;background:var(--surface-2);max-width:74rem;margin:0 auto 22px}
+.ia-decl img{height:58px;width:auto;flex:none}
+.hero .ia-decl{background:rgba(255,255,255,.08);border-color:#7acef4;color:#e8f3fb;margin:1.2em 0 0;max-width:720px}
+.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:12px;margin-top:6px}
+.units a{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:14px;background:var(--surface)}
+.units a:hover{border-color:var(--accent)}
+.units b{display:block;font:700 1.6em var(--f-display);color:var(--accent)}
+.units span{font-weight:700;font-family:var(--f-display)}
+.units small{display:block;color:var(--muted);margin-top:.2em;font-size:.92em}
+
+/* esquemas: flujo con flechas, viñetas, chips, escala */
+.flow{display:flex;gap:30px;margin:.3em 0}
+.flow>div{flex:1 1 0;min-width:0;border:2px solid var(--line);border-radius:var(--r);padding:12px 14px;background:var(--surface);position:relative;text-align:center}
+.flow>div:not(:last-child)::after{content:"→";position:absolute;right:-26px;top:50%;transform:translateY(-50%);font:700 1.4em var(--f-display);color:var(--accent)}
+.flow>.ind{border-color:var(--indigo)} .flow>.cop{border-color:var(--accent)} .flow>.ok{border-color:var(--ok)} .flow>.warn{border-color:var(--warn)} .flow>.bad{border-color:var(--bad);background:var(--bad-soft)}
+.flow b{display:block;font-family:var(--f-display)}
+.flow small{display:block;color:var(--muted);font-size:.88em;margin-top:.15em}
+.flow .ico{display:block;font:700 1.5em/1.1 var(--f-display);color:var(--accent);margin-bottom:.15em}
+.flow.col{flex-direction:column;gap:26px}
+.flow.col>div:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-27px;transform:translateX(-50%)}
+ul.dots{list-style:none;padding:0;margin:0;display:grid;gap:.4em}
+ul.dots li{padding-left:1.1em;position:relative}
+ul.dots li small{display:block;color:var(--muted);font-size:.86em}
+ul.dots li::before{content:"";position:absolute;left:0;top:.6em;width:.45em;height:.45em;border-radius:50%;background:var(--accent)}
+.hero .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:1.1em;max-width:62ch}
+.hero .chips span{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);border-radius:999px;padding:.25em .8em;font-size:.95rem}
+.scale{display:flex;justify-content:space-between;margin:.5em 0 14px;padding-top:.4em;border-top:3px solid;border-image:linear-gradient(90deg,var(--indigo),var(--warn)) 1;font:700 .8em var(--f-display);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.scale span:last-child::after{content:" →"} .scale span:first-child::before{content:"← "}
+@media (max-width:700px){ .flow{flex-direction:column;gap:26px} .flow>div:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-27px;transform:translateX(-50%)} }
+
+/* glosario */
+.gl-search{font:500 1em var(--f-body);padding:.6em .9em;border:1px solid var(--line);border-radius:999px;width:min(420px,100%);background:var(--surface);color:var(--ink)}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:12px}
+.gl .card b{font-family:var(--f-display)}
+.gl .try{margin:.5em 0 0;font-size:.9em;background:var(--surface-2);border-radius:8px;padding:.35em .6em}
+.gl .try b{color:var(--ok)}
+.gl .card small{display:block;color:var(--accent);font-weight:700;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}
+footer.footer{max-width:74rem;margin:10px auto 0;color:var(--muted);font-size:.9rem;padding:10px 4px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line)}
+
+/* taller: pasos, checklist y maqueta del resultado */
+ol.steps{counter-reset:st;list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ol.steps>li{counter-increment:st;position:relative;padding:8px 12px 8px 3em;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+ol.steps>li::before{content:counter(st);position:absolute;left:.7em;top:.35em;font:700 1.35em var(--f-display);color:var(--accent)}
+ul.check{list-style:none;padding-left:0}
+ul.check li::before{content:"☐ ";color:var(--ok);font-weight:700}
+.codewrap.light .copy{background:var(--surface);color:var(--ink);border-color:var(--line)}
+
+/* taller: maqueta de los apuntes de Ansible */
+.demo-ans{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);font-size:.82em;box-shadow:0 8px 24px rgba(11,39,66,.12)}
+.da-top{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-family:var(--f-mono);color:var(--accent)}
+.da-top span{border:1px solid var(--accent);border-radius:4px;padding:0 .5em;font-size:.9em}
+.da-body{display:grid;grid-template-columns:8.5em 1fr}
+.da-side{display:grid;align-content:start;gap:2px;padding:8px;border-right:1px solid var(--line);color:var(--muted)}
+.da-side i{font-style:normal;padding:2px 6px;border-radius:4px;white-space:nowrap}
+.da-side i.on{background:var(--accent);color:var(--on-accent)}
+.da-slide{padding:10px 12px;display:grid;gap:4px;min-width:0}
+.da-slide small{font:700 .8em var(--f-display);letter-spacing:.05em;color:var(--accent)}
+.da-slide b{font-size:1.2em}
+.da-slide pre{font-size:.85em;margin:.2em 0}
+.da-sol{color:var(--ok);font-weight:700}
+
+@media print{ .topbar,.sidebar,.pres-ui,.btn{display:none!important} .layout{display:block} .slide{break-inside:avoid;border:none} body{background:#fff} details{display:block} details>*{display:block} }
+
+/* ── modo presentación ─────────────────────────── */
+.pres-ui{display:none}
+body.present{overflow:hidden}
+html:has(body.present),body.present{height:100%}
+body.present .topbar,body.present .sidebar,body.present .footer{display:none}
+body.present .layout{display:block;height:100%}
+body.present main{padding:0;height:100%}
+body.present .slide,body.present .hero{display:none}
+body.present .slide.active,body.present .hero.active{display:flex;flex-direction:column;justify-content:safe center;max-width:none;width:100%;height:100%;margin:0;border-radius:0;border:none;overflow:auto;padding:clamp(24px,4vh,56px) clamp(28px,6vw,110px) 70px;font-size:clamp(16px,1.2vw,25px)}
+body.present .slide.active>*{width:100%;max-width:1500px;margin-left:auto;margin-right:auto;flex-shrink:0}
+body.present .slide.unit-cover.active{display:grid;align-content:center}
+body.present .slide.active h2{font-size:2em}
+body.present pre{font-size:.8em}
+body.present th,body.present td{padding:.32em .7em}
+body.present .hero.active h1{max-width:none}
+body.present .hero .ia-decl{font-size:.75em}
+body.present .hero.active canvas{display:none}
+body.present .hero .web-online{font-size:.75em!important}
+body.present .unit-cover h2{font-size:2.6em}
+body.present .unit-cover .num{font-size:7em}
+body.present .card h3{font-size:1.2em}
+body.present .hero .btns{display:none}
+body.present #glosario.active{justify-content:flex-start}
+body.present #glosario.active>.gl{flex:1 1 auto;min-height:0;overflow:auto;align-content:start;padding-bottom:8px}
+body.present .hero.active{text-align:center}
+body.present .hero.active .inner{display:flex;flex-direction:column;align-items:center}
+body.present .hero.active h1{font-size:3.3em;max-width:none}
+body.present .hero.active .sub{font-size:1.45em;max-width:none}
+body.present .hero.active .chips{justify-content:center;max-width:none}
+body.present .hero.active .chips span{font-size:.9em}
+body.present .hero.active .meta{font-size:.8em}
+body.present .hero.active .ia-decl{text-align:left}
+body.present .hero.active canvas{right:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,80vh);opacity:.18}
+body.present .pres-ui{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;align-items:center;gap:10px;padding:8px 14px;background:color-mix(in srgb,var(--bg) 85%,transparent);border-top:1px solid var(--line)}
+.pres-ui .prog{flex:1;height:5px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+.pres-ui .prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+.pres-ui .count{font:600 .9rem var(--f-mono);min-width:5.5em;text-align:center}
+
+/* ── laboratorio (lab.js): un ejercicio por página + Claude Code simulado ── */
+.lab-open{margin-top:1em;border-color:var(--indigo);color:var(--indigo)}
+body.lab-on{overflow:hidden}
+.lab{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
+.lab[hidden]{display:none}
+.lab-top{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
+.lab-title{font:600 1rem var(--f-display);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab-top .sp{flex:1}
+.lab-brand{font:700 1rem var(--f-display);color:var(--accent);white-space:nowrap;margin-right:6px}
+.lab-idx-h{margin:.4em .5em .2em;font-weight:700;font-size:1.1em;color:var(--ink)}
+.lab-body{flex:1;display:grid;grid-template-columns:230px minmax(260px,1fr) minmax(0,1.6fr);min-height:0}
+.lab.noidx .lab-body{grid-template-columns:minmax(260px,1fr) minmax(0,1.6fr)}
+.lab.noidx .lab-idx{display:none}
+.lab-idx{overflow:auto;padding:8px 8px 30px;border-right:1px solid var(--line);background:var(--surface);font-size:.76rem}
+.lab-idx h4{margin:1em .5em .3em;font:700 .8em var(--f-display);letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.lab-idx button{display:flex;gap:.5em;width:100%;text-align:left;background:none;border:0;padding:.3em .5em;border-radius:6px;color:var(--ink);font:inherit;line-height:1.3;cursor:pointer}
+.lab-idx button b{color:var(--muted);min-width:1.6em;text-align:right;font-variant-numeric:tabular-nums}
+.lab-idx button:hover{background:var(--surface-2)}
+.lab-idx button[aria-current]{background:var(--accent);color:var(--on-accent)}
+.lab-idx button[aria-current] b{color:inherit}
+.lab-ex{overflow:auto;padding:20px 24px 40px;border-right:1px solid var(--line)}
+.lab-ex .cols,.lab-ex .cols.wide-l,.lab-ex .cols.wide-r{grid-template-columns:1fr}
+.lab-ex h2{font-size:1.45rem}
+.lab-note{font-size:.92rem;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:8px;padding:8px 12px}
+.lab-note:empty{display:none}
+.lab-term{flex:1;min-height:0;overflow:auto;background:var(--code-bg);color:var(--code-ink);padding:8px 10px;font:400 var(--lab-text)/1.5 var(--f-mono);cursor:text}
+#labOut{white-space:pre-wrap;word-break:break-word}
+.lab-in{display:flex;align-items:baseline}
+.lab-in input{flex:1;background:transparent;border:0;color:inherit;font:inherit;outline:none;padding:0;min-width:4em}
+.lab-term .ps{color:#9ece6a} .lab-term .ps b{color:#7aa2f7;font-weight:400}
+.lab-term .e{color:#ff7a90} .lab-term .m{color:#8fb0cc} .lab-term .y{color:#e0af68}
+.lab-res{margin-top:18px;border:2px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--surface)}
+.lab-res:empty{display:none}
+.lab-res.all{border-color:var(--ok)}
+.lab-res h3{margin:0 0 .5em}
+.lab-res .mut{color:var(--muted);font-size:.88rem;margin:.6em 0 0}
+.lab-chk{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.lab-chk li{display:flex;gap:.6em;align-items:baseline;padding:.35em .7em;border-radius:8px}
+.lab-chk li.ok{background:var(--ok-soft)} .lab-chk li.bad{background:var(--bad-soft)}
+.lab-chk li>span{font-weight:800} .lab-chk li.ok>span{color:var(--ok)} .lab-chk li.bad>span{color:var(--bad)}
+.lab-chk small{display:block;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.skip{position:absolute;left:12px;top:-80px;z-index:100;background:var(--accent);color:var(--on-accent);font-weight:700;padding:.5em 1em;border-radius:999px;text-decoration:none}
+.skip:focus{top:10px}
+main:focus{outline:none}
+
+/* esquema del panel (diapositiva 2.2) */
+.vsmock{border:2px solid var(--line);border-radius:14px;overflow:hidden;font:400 .86em var(--f-body);background:var(--surface)}
+.vsmock .vm-h{display:flex;justify-content:space-between;padding:8px 12px;background:var(--surface-2);font-family:var(--f-display)}
+.vsmock .vm-log{padding:10px 12px;display:grid;gap:8px;min-height:120px}
+.vsmock .vm-u{justify-self:end;background:var(--indigo-soft);border-radius:10px;padding:6px 10px}
+.vsmock .vm-a{font-family:var(--f-mono);font-size:.9em}
+.vsmock .vm-box{border-top:1px solid var(--line);padding:8px 12px;display:grid;gap:6px}
+.vsmock .vm-sel{font-size:.9em;color:var(--muted)}
+.vsmock .vm-in{border:1px solid var(--line);border-radius:8px;padding:8px;color:var(--muted)} .vsmock .vm-in i{font-size:.9em}
+.vsmock .vm-f{display:flex;gap:12px;font:600 .9em var(--f-mono);color:var(--muted)} .vsmock .vm-f span:last-child{margin-left:auto}
+.vm-n{display:inline-grid;place-items:center;width:1.4em;height:1.4em;border-radius:50%;background:var(--accent);color:var(--on-accent);font:700 .85em var(--f-display);margin-right:3px;vertical-align:middle}
+
+/* ── laboratorio: VS Code simulado ── */
+.vsc{--lab-text:1rem;display:flex;flex-direction:column;min-height:0;padding:10px;gap:8px} /* editor, terminal y chat: legibles en un proyector */
+.vs-win{flex:1;min-height:0;display:grid;grid-template-columns:170px minmax(0,1fr) minmax(320px,1fr);border:1px solid #1d4566;border-radius:10px;overflow:hidden;background:#0b2742;color:#e8f3fb;font-size:.86rem}
+.vs-h{display:flex;align-items:center;gap:6px;padding:6px 10px;font:700 .75rem var(--f-display);letter-spacing:.07em;text-transform:uppercase;color:#9fbad0;background:#071a2c;border-bottom:1px solid #1d4566}
+.vs-h .sp{flex:1}
+.vs-h button,.cc-foot button,.cc-perm button,.cc-menu button{min-height:28px;font:600 .85rem var(--f-body);background:#10324f;color:#e8f3fb;border:1px solid #2a5a80;border-radius:6px;padding:.2em .55em;cursor:pointer}
+.vs-h button:hover,.cc-foot button:hover,.cc-perm button:hover,.cc-menu button:hover{border-color:#7acef4}
+.vs-exp{border-right:1px solid #1d4566;display:flex;flex-direction:column;min-height:0}
+.vs-exp ul{list-style:none;margin:0;padding:4px 0;overflow:auto;flex:1}
+.vs-exp li button{all:unset;display:block;width:100%;box-sizing:border-box;padding:5px 10px;font:400 .88rem/18px var(--f-mono);color:#cfe6f5;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-exp li button:hover,.vs-exp li button[aria-current="true"]{background:#10324f;color:#fff}
+.vs-exp li button:focus-visible{outline:2px solid #7acef4}
+.vs-exp input{margin:4px;font:400 .88rem var(--f-mono);background:#041220;color:#fff;border:1px solid #7acef4;border-radius:4px;padding:3px}
+.vs-main{display:flex;flex-direction:column;min-height:0;border-right:1px solid #1d4566}
+.vs-tab{display:flex;align-items:center;gap:8px;padding:5px 10px;background:#071a2c;border-bottom:1px solid #1d4566;font:400 .88rem var(--f-mono);color:#fff;min-height:32px}
+.vs-tab .dirty{color:#7acef4}
+.vs-ed:focus-visible,.vsc .lab-term:focus-within{box-shadow:inset 0 0 0 2px #7acef4}
+.vs-tab .sp{flex:1}
+.vs-ed{flex:1;min-height:0;resize:none;border:0;background:#041220;color:#e8f3fb;font:400 var(--lab-text)/1.5 var(--f-mono);padding:8px 10px;outline:none;tab-size:4;white-space:pre;overflow:auto}
+.vs-term{height:38%;min-height:110px;display:flex;flex-direction:column;border-top:1px solid #1d4566}
+.vs-cc{display:flex;flex-direction:column;min-height:0;position:relative}
+.cc-closed{margin:auto;text-align:center;color:#9fbad0;padding:20px;font-size:1rem}
+.cc-log{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.cc-u{align-self:flex-end;max-width:90%;font-size:var(--lab-text);background:#133a5a;border-radius:10px;padding:6px 10px;position:relative;white-space:pre-wrap;word-break:break-word}
+.cc-u .rw{position:absolute;left:-30px;top:4px;min-width:24px;min-height:24px;opacity:0;background:#10324f;color:#fff;border:1px solid #2a5a80;border-radius:6px;cursor:pointer;font-size:.8rem;padding:1px 5px}
+.cc-u:hover .rw,.cc-u .rw:focus-visible{opacity:1}
+@media (hover:none){ .cc-u .rw{opacity:1} }
+.cc-u.old{opacity:.55}
+.cc-a{font:400 calc(var(--lab-text)*.94)/1.5 var(--f-mono);white-space:pre-wrap;word-break:break-word;color:#e8f3fb}
+.cc-a .t{color:#7dcfff} .cc-a .m{color:#8fb0cc} .cc-a .e,.cc-a .del{color:#ff7a90} .cc-a .add,.cc-a .ok{color:#9ece6a} .cc-a .y{color:#e0af68} .cc-a .ac{color:#7acef4} .cc-a .b{color:#fff;font-weight:600}
+.cc-perm{border:1px solid #7acef4;border-radius:10px;padding:8px 10px;background:#0e2c48;display:grid;gap:6px}
+.cc-perm b{font-family:var(--f-display);color:#fff}
+.cc-perm div{display:flex;flex-wrap:wrap;gap:6px}
+.cc-perm button.pri{background:#7acef4;border-color:#7acef4;color:#0b2742;font-weight:700}
+.cc-box{border-top:1px solid #1d4566;padding:8px;display:grid;gap:6px;position:relative}
+.cc-sel{font-size:.82rem;color:#9fbad0;min-height:1em}
+.cc-box textarea{resize:none;min-height:4.6em;background:#041220;color:#fff;border:1px solid #2a5a80;border-radius:8px;padding:10px 12px;font:400 calc(var(--lab-text)*1.12)/1.45 var(--f-body);outline:none} /* caja de escribir amplia: se lee desde el fondo del aula */
+.cc-box textarea:focus{border-color:#7acef4}
+.cc-foot{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font:600 .82rem var(--f-mono);color:#9fbad0}
+.cc-foot .sp{flex:1}
+.cc-foot .m0{color:#7acef4} .cc-foot .m1{color:#7acef4} .cc-foot .m2{color:#3dcc9c} .cc-foot .m3{color:#f0b443}
+.cc-menu{position:absolute;left:8px;right:8px;bottom:100%;background:#0e2c48;border:1px solid #2a5a80;border-radius:10px;padding:6px;display:grid;gap:4px;max-height:260px;overflow:auto;z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.cc-menu[hidden]{display:none}
+.cc-menu button{text-align:left;display:flex;justify-content:space-between;gap:10px}
+.cc-menu button small{color:#8fb0cc;font-weight:400}
+.cc-menu h5{margin:.2em .2em 0;font:700 .75rem var(--f-display);letter-spacing:.07em;text-transform:uppercase;color:#8fb0cc}
+.vs-status{display:flex;align-items:center;gap:12px;padding:3px 10px;background:#0769ad;color:#fff;font:600 .82rem var(--f-mono);border-radius:0 0 8px 8px;margin-top:-8px}
+.vs-status button{all:unset;cursor:pointer;padding:3px 8px;border-radius:4px} .vs-status button:hover,.vs-status button:focus-visible{background:rgba(255,255,255,.2)}
+@media (max-width:1100px){ .vs-win{grid-template-columns:130px minmax(0,1fr) minmax(280px,1fr)} }
+/* cada ejercicio enseña solo las cajas que usa (UI en lab.js) */
+.vs-win[data-ui="chat"]{grid-template-columns:minmax(0,1fr);width:min(100%,980px);margin:0 auto}
+.vs-win[data-ui="chat"] .vs-exp,.vs-win[data-ui="chat"] .vs-main{display:none}
+.vs-win[data-ui="term"]{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.vs-win[data-ui="term"] .vs-exp,.vs-win[data-ui="term"] .vs-tab,.vs-win[data-ui="term"] .vs-ed{display:none}
+.vs-win[data-ui="term"] .vs-term{flex:1;height:auto;border-top:0}
+.vs-win[data-ui="files"] .vs-term{display:none}
+
+@media (max-width:980px){
+  .lab-body{display:block;overflow:auto}
+  .lab-ex{overflow:visible;border-right:0;border-bottom:1px solid var(--line)}
+  .lab-idx{max-height:35vh;border-right:0;border-bottom:1px solid var(--line)}
+  .vs-win{grid-template-columns:minmax(0,1fr)}
+  .vs-exp{border-right:0;border-bottom:1px solid #1d4566}
+  .vs-exp ul{display:flex;flex-wrap:wrap;max-height:84px}
+  .vs-main{height:70vh;border-right:0;border-bottom:1px solid #1d4566}
+  .vs-cc{height:75vh}
+  .lab-top{flex-wrap:wrap}
+  .lab-title{flex:1 1 0}
+  .lab-top .sp{flex-basis:100%;height:0} /* título y flechas arriba; acciones en la segunda fila */
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .toc-btn{display:inline-flex}
+  .sidebar.open{display:block;position:fixed;top:57px;left:0;bottom:0;height:auto;width:min(340px,86vw);z-index:40;background:var(--bg);box-shadow:0 16px 40px rgba(0,0,0,.28)}
+  .cols,.cols.wide-l,.cols.wide-r{grid-template-columns:1fr}
+  .cols4,.loop{grid-template-columns:repeat(2,1fr)}
+  .cols3{grid-template-columns:1fr 1fr}
+  .unit-cover{grid-template-columns:1fr}
+}
+@media (max-width:520px){ .cols3,.cols4,.loop{grid-template-columns:1fr} .topbar .hide-s{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} body{font-size:16px} .hero canvas{display:none} .brand{font-size:.95rem} }
+@media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="topbar">
+  <button class="btn toc-btn" id="tocBtn" type="button" aria-controls="toc" aria-expanded="false" title="Índice">☰ <span class="hide-s">Índice</span></button>
+  <a class="brand" href="#inicio"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="var(--accent)"/><path d="M7 9l4 4-4 4M13 18h6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="hide-s">Claude Code · Apuntes</span></a>
+  <span class="sp"></span>
+  <button class="btn" id="solBtn" type="button" aria-pressed="false" title="Abrir o cerrar todas las soluciones">✓ <span class="hide-s">Soluciones</span></button>
+  <button class="btn" id="themeBtn" type="button" title="Cambiar tema claro/oscuro">◐ <span class="hide-s">Tema</span></button>
+  <button class="btn primary" id="presBtn" type="button" title="Tecla P">▶ <span class="hide-s">Modo presentación</span></button>
+</header>
+
+<div class="layout">
+<nav class="sidebar" id="toc" aria-label="Índice"></nav>
+<main id="main" tabindex="-1">
+<section class="hero" id="inicio" data-title="Portada"><div class="inner"><p class="meta">Formación inicial · Guía esencial</p><h1>Claude Code en Visual Studio Code</h1><p class="sub">Entender el entorno, elegir las herramientas adecuadas y trabajar con un agente de forma breve y práctica.</p><div class="chips"><span>Entorno y modos</span><span>CLAUDE.md</span><span>Contexto y comandos</span><span>Skills y plugins</span><span>Permisos y hooks</span><span>MCP y subagentes</span></div><nav class="choose"><a href="#indice"><b>Conceptos</b><small>Lo fundamental, sin el taller largo</small></a><a href="#e-primera"><b>Laboratorios</b><small>Práctica guiada con simulador</small></a></nav><div class="btns"><button class="btn" type="button" data-present>Presentar desde aquí</button><a class="btn" href="#u7">Ir a herramientas</a></div></div></section>
+<section class="slide" id="indice" data-title="Hoja de ruta"><span class="kicker">Conceptos y laboratorios</span><h2>Hoja de ruta</h2><div class="units"><a href="#u0"><b>0</b><span>Entorno y agente</span></a><a href="#u1"><b>1</b><span>Instalar y elegir modo</span></a><a href="#u2"><b>2</b><span>Primer proyecto</span></a><a href="#u3"><b>3</b><span>CLAUDE.md</span></a><a href="#u4"><b>4</b><span>Contexto y comandos</span></a><a href="#u5"><b>5</b><span>Skills</span></a><a href="#u7"><b>6</b><span>Terminal y plugins</span></a><a href="#u9"><b>7</b><span>Permisos y hooks</span></a><a href="#u11"><b>8</b><span>MCP y subagentes</span></a><a href="#e-primera" class="lab-link"><b>🧪</b><span>Laboratorios</span></a></div></section>
+<section class="slide unit-cover" id="u0" data-title="Unidad 0 · Del chat al agente" data-unit="0">
+  <div class="num">00</div>
+  <div>
+    <span class="kicker">Unidad 0</span>
+    <h2>Del chat al agente</h2>
+    <p class="lead">En un chat la IA <b>contesta</b>. Con Claude Code la IA <b>hace</b>: lee, edita, ejecuta y comprueba.</p>
+    <ul><li>Chat frente a agente</li><li>Dónde se usa Claude</li><li>Planes y modelos</li><li>Sus límites y cómo evitarlos</li></ul>
+  </div>
+</section>
+<section class="slide" id="s0-1" data-title="Chat vs. agente">
+  <span class="kicker">0.1</span>
+  <h2>Un agente trabaja en bucle</h2>
+  <div class="cols">
+    <div class="stack">
+      <div class="cols">
+        <div class="card ind"><h3>💬 Chat</h3><ul class="dots"><li>Te <b>contesta</b></li><li>Tú copias y pegas</li><li>Tú pruebas</li></ul></div>
+        <div class="card cop"><h3>🤖 Agente</h3><ul class="dots"><li><b>Hace</b> la tarea</li><li>Lee y edita tus archivos</li><li>Ejecuta y comprueba</li></ul></div>
+      </div>
+      <div class="callout"><b>Tú das permiso.</b> Leer es libre; editar y ejecutar dependen del modo (<a href="#s1-5">1.5</a>).</div>
+    </div>
+    <div class="stack">
+      <p style="margin:0">Le pides: <b>«añade un ejemplo de handler al tema 6»</b>. Pulsa cada fase:</p>
+      <div class="loop" id="loop">
+        <button type="button" class="card" aria-pressed="true" data-i="0"><b>Leer</b><small>mira tus archivos</small></button>
+        <button type="button" class="card" aria-pressed="false" data-i="1"><b>Planificar</b><small>decide los pasos</small></button>
+        <button type="button" class="card" aria-pressed="false" data-i="2"><b>Actuar</b><small>edita y ejecuta</small></button>
+        <button type="button" class="card" aria-pressed="false" data-i="3"><b>Comprobar</b><small>prueba el resultado</small></button>
+      </div>
+      <pre class="txt" id="loopTxt" aria-live="polite"></pre>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s0-2" data-title="Dónde se usa Claude">
+  <span class="kicker">0.2</span>
+  <h2>Una cuenta, varias puertas</h2>
+  <div class="cols4">
+    <div class="card ind"><h3>🌐 Web</h3><p><a href="https://claude.ai">claude.ai</a>: preguntas y documentos. <b>No ve tu proyecto.</b></p></div>
+    <div class="card ind"><h3>🖥️ Escritorio</h3><p>Como la web, integrada en Windows y Mac.</p></div>
+    <div class="card cop"><h3>★ VS Code</h3><p>Ve tu proyecto y te enseña cada cambio. <b>La del curso.</b></p></div>
+    <div class="card cop"><h3>⌨️ Terminal</h3><p>Comando <code>claude</code>: servidores y scripts (<a href="#s7-1">7.1</a>).</p></div>
+  </div>
+  <div class="callout ok" style="margin-top:14px"><b>La misma suscripción</b> sirve para todas, a la vez y en varios equipos.</div>
+</section>
+<section class="slide" id="s0-3" data-title="Planes y modelos">
+  <span class="kicker">0.3</span>
+  <h2>Planes y modelos</h2>
+  <div class="cols">
+    <div class="stack">
+      <div class="tw"><table>
+        <tr><th>Plan</th><th>Claude Code</th><th>Modelo del día a día</th></tr>
+        <tr><td><b>Free</b></td><td><span class="pill bad">no</span></td><td>Solo chat</td></tr>
+        <tr><td><b>Pro</b></td><td><span class="pill ok">sí</span> con límites</td><td>Sonnet · medium (Opus si te sobra límite)</td></tr>
+        <tr><td><b>Max · Team · Enterprise</b></td><td><span class="pill ok">sí</span></td><td>Opus · medium</td></tr>
+        <tr><td><b>API</b></td><td><span class="pill warn">por token</span></td><td>Sonnet</td></tr>
+      </table></div>
+      <p style="font-size:.9em;color:var(--muted);margin:0">Precios: <a href="https://claude.com/pricing">claude.com/pricing</a> · tu consumo: <code>/usage</code></p>
+    </div>
+    <div class="stack">
+      <div class="cols3">
+        <div class="card cop"><h3>Opus 5.5</h3><p>Planificar y bugs difíciles.</p><b>4 / 20 $</b></div>
+        <div class="card ind"><h3>Sonnet 5.5</h3><p>El día a día.</p><b>2 / 10 $</b></div>
+        <div class="card ok"><h3>Haiku 5.5</h3><p>Rápido y barato.</p><b>0,10 / 0,50 $</b></div>
+      </div>
+      <p style="font-size:.9em;color:var(--muted);margin:0"><b>4 / 20 $</b> = dólares por millón de tokens que envías / que genera Claude.</p>
+      <div class="callout">Por encima de Opus: <b>Fable 5.2</b> (8 / 40 $) y <b>Mythos 5.2</b> (organizaciones verificadas). Si tu plan los incluye, salen en <code>/model</code>.</div>
+    </div>
+  </div>
+</section>
+<section class="slide unit-cover" id="u1" data-title="Unidad 1 · Instalar y configurar" data-unit="1">
+  <div class="num">01</div>
+  <div>
+    <span class="kicker">Unidad 1</span>
+    <h2>Instalar y configurar</h2>
+    <p class="lead">Instala la extensión y decide cómo trabaja Claude: qué modelo, cuánto piensa y cuánto hace sin preguntar.</p>
+    <ul><li>Las piezas del entorno</li><li>Instalar e iniciar sesión</li><li>El panel de Claude</li><li>Modelo y esfuerzo</li><li>Los cuatro modos</li><li>¿Local o Codespaces?</li><li>🧪 Practica: <a href="#e-primera">5 ejercicios</a> al final de la unidad</li></ul>
+  </div>
+</section>
+<section class="slide" id="s1-1" data-title="Las piezas del entorno">
+  <span class="kicker">1.1</span>
+  <h2>Las piezas del entorno</h2>
+  <div class="flow">
+    <div class="ind"><span class="ico">📝</span><b>VS Code</b><small>el editor</small></div>
+    <div class="cop"><span class="ico">✻</span><b>Claude Code</b><small>el agente</small></div>
+    <div class="ok"><span class="ico">🕘</span><b>Git</b><small>el historial: cada commit, una foto</small></div>
+    <div class="warn"><span class="ico">☁️</span><b>GitHub</b><small>copia en la nube y web publicada</small></div>
+  </div>
+  <div class="cols" style="margin-top:18px">
+    <div class="callout copper"><b>Documenta en Markdown (.md):</b> ocupa menos tokens que un PDF o una captura.</div>
+    <div class="callout"><b>Git sin miedo:</b> pídeselo a Claude. «Haz commit y súbelo a GitHub».</div>
+  </div>
+</section>
+<section class="slide" id="s1-2" data-title="Instalar e iniciar sesión">
+  <span class="kicker">1.2</span>
+  <h2>Instalar la extensión e iniciar sesión</h2>
+  <div class="cols wide-l">
+    <ol class="steps">
+      <li>Instala <a href="https://code.visualstudio.com">VS Code</a> y <a href="https://git-scm.com/downloads">Git</a> (en Windows, <i>Git for Windows</i>).</li>
+      <li>Extensiones (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>) → <b>Claude Code for VS Code</b>, de <b>Anthropic</b> ✓.</li>
+      <li>Abre el panel: icono <b>✻</b> o <kbd>Ctrl</kbd>+<kbd>Esc</kbd>, e inicia sesión con tu cuenta de Claude.</li>
+      <li>Inicia sesión en <b>GitHub</b>: icono de cuenta, abajo a la izquierda.</li>
+    </ol>
+    <div class="stack">
+      <div class="callout ok"><b>Sin clave de API:</b> con plan Pro o superior basta iniciar sesión.</div>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s1-3" data-title="El panel de Claude">
+  <span class="kicker">1.3</span>
+  <h2>El panel de Claude, pieza a pieza</h2>
+  <div class="cols">
+    <div class="vsmock" aria-label="Esquema del panel de Claude Code en VS Code">
+      <div class="vm-h"><b>✻ Claude Code</b><span><span class="vm-n">1</span>🕘 <span class="vm-n">2</span>＋</span></div>
+      <div class="vm-log">
+        <div class="vm-u">explica @ejemplos/04-playbook.yml <span class="vm-n">3</span>⟲</div>
+        <div class="vm-a">● Read ejemplos/04-playbook.yml<br>Instala nginx en el grupo web…</div>
+      </div>
+      <div class="vm-box">
+        <div class="vm-sel"><span class="vm-n">4</span>📄 index.html · 4 lines selected</div>
+        <div class="vm-in">Pregunta a Claude… <i>@ archivos · / comandos</i></div>
+        <div class="vm-f"><span><span class="vm-n">5</span>⏸ Plan ▾</span><span><span class="vm-n">6</span>Opus 5.5 ▾</span><span><span class="vm-n">7</span>◔ 23%</span><span>↑</span></div>
+      </div>
+    </div>
+    <div class="tw"><table>
+      <tr><th>#</th><th>Pieza</th><th>Para</th></tr>
+      <tr><td>1</td><td><b>Historial</b></td><td>Retomar conversaciones</td></tr>
+      <tr><td>2</td><td><b>Nueva</b></td><td>Empezar con el contexto limpio</td></tr>
+      <tr><td>3</td><td><b>Rewind</b> ⟲</td><td>Volver atrás (<a href="#s2-3">2.3</a>)</td></tr>
+      <tr><td>4</td><td><b>Selección</b></td><td>Claude ve lo que seleccionas</td></tr>
+      <tr><td>5</td><td><b>Modo</b></td><td>Cuánto hace sin preguntar (<a href="#s1-5">1.5</a>)</td></tr>
+      <tr><td>6</td><td><b>Modelo</b></td><td>Qué cerebro y cuánto piensa (<a href="#s1-4">1.4</a>)</td></tr>
+      <tr><td>7</td><td><b>Contexto</b></td><td>Memoria ocupada (<a href="#s4-2">4.2</a>)</td></tr>
+    </table>
+    <p style="margin:.6em .9em;font-size:.92em"><code>@</code> archivos · <code>/</code> comandos · <kbd>Shift</kbd>+<kbd>Enter</kbd> nueva línea · <kbd>Ctrl</kbd>+<kbd>V</kbd> pegar captura</p></div>
+  </div>
+</section>
+<section class="slide" id="s1-4" data-title="Modelo y esfuerzo">
+  <span class="kicker">1.4</span>
+  <h2>Modelo y esfuerzo: lo justo para cada tarea</h2>
+  <div class="cols">
+    <div class="stack">
+      <p style="margin:0"><b>Modelo</b> = qué cerebro usa. <b>Esfuerzo</b> = cuánto piensa antes de responder.</p>
+      <p class="scale" style="margin-bottom:0"><span>low</span><span>medium</span><span>high</span><span>xhigh</span><span>max</span></p>
+      <div class="codewrap"><pre class="sh"><code>> /model                  # selector (←/→ cambia el esfuerzo)
+> /model opus             # opus · sonnet · haiku
+> /effort high            # low · medium · high · xhigh · max</code></pre></div>
+      <div class="callout">Más esfuerzo: mejor en lo difícil, pero más lento y más tokens.</div>
+    </div>
+    <div class="tw"><table>
+      <tr><th>Tarea</th><th>Modelo · esfuerzo</th></tr>
+      <tr><td><b>Programar día a día</b></td><td><b>Opus · medium</b></td></tr>
+      <tr><td>Planificar, bug difícil, cambio que toca muchos archivos</td><td>Opus · high</td></tr>
+      <tr><td>Tarea muy compleja que Opus no resuelve</td><td><b>Fable 5.2</b> · gasta el doble de tokens</td></tr>
+      <tr><td>Con plan Pro, para no agotar el límite</td><td>Sonnet · medium para construir</td></tr>
+      <tr><td>Renombrar, formatear</td><td>Haiku · low</td></tr>
+      <tr><td>Una pregunta sobre el código</td><td>El que tengas · low</td></tr>
+    </table>
+    <p style="margin:.6em .9em;font-size:.92em"><b>Recomendado:</b> Opus · medium. Sube a high solo cuando la respuesta se quede corta. <b>Mythos</b>: no disponible.</p></div>
+  </div>
+</section>
+<section class="slide" id="s1-5" data-title="Los cuatro modos">
+  <span class="kicker">1.5</span>
+  <h2>Los cuatro modos: cuánto hace sin preguntarte</h2>
+  <p style="margin:0 0 .6em">Clic en el indicador de modo o <kbd>Shift</kbd>+<kbd>Tab</kbd>.</p>
+  <div class="tw"><table>
+    <tr><th>Modo</th><th>Edita archivos</th><th>Ejecuta comandos</th><th>Úsalo cuando…</th></tr>
+    <tr><td><b>Manual</b></td><td><span class="pill warn">pregunta</span></td><td><span class="pill warn">pregunta</span></td><td>Aprendes o el código es delicado. <b>Empieza aquí.</b></td></tr>
+    <tr><td><b>Edit automatically</b></td><td><span class="pill ok">solo</span></td><td><span class="pill warn">pregunta</span></td><td>La tarea es clara y pequeña</td></tr>
+    <tr><td><b>Plan</b></td><td><span class="pill bad">no</span></td><td><span class="pill bad">no</span></td><td>Proyecto nuevo o cambio grande: primero el plan</td></tr>
+    <tr><td><b>Auto</b></td><td><span class="pill ok">lo seguro</span></td><td><span class="pill ok">lo seguro</span></td><td>Muchos pasos, con Git limpio. Lo arriesgado sigue preguntando</td></tr>
+  </table></div>
+  <div class="cols" style="margin-top:14px">
+    <div class="callout ok"><b>Ejemplo:</b> «añade el tema Roles» en <b>Plan</b> → lees el plan y lo apruebas → lo construye en <b>Edit automatically</b> → tú pruebas y haces commit.</div>
+    <div class="callout bad"><b><code>bypassPermissions</code></b> quita todas las preguntas: solo en máquinas desechables.</div>
+  </div>
+</section>
+<section class="slide ex" id="e-primera" data-title="Primera conversación" data-level="1">
+  <span class="kicker">Preparar el entorno</span>
+  <h2>Primera conversación: preguntar antes de tocar</h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es el panel de Claude Code? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> La extensión de Claude Code añade a VS Code un panel de chat con un <b>agente</b>: lee los archivos de la carpeta abierta, propone cambios y ejecuta comandos, siempre con tu permiso.</p><p><b>Qué vas a hacer.</b> Abrir el panel, ver el menú de comandos <code>/</code> y preguntar por el proyecto de ejemplo: un gestor de tareas en Python con tests de pytest.</p><table class="ficha"><tr><th>Cómo se crea</th><td>Instalas la extensión <b>Claude Code for VS Code</b> (de Anthropic) e inicias sesión.</td></tr><tr><th>Cómo se activa</th><td><b>Tú</b>: icono ✻ o <kbd>Ctrl</kbd>+<kbd>Esc</kbd>. Escribe <code>/</code> para ver los comandos.</td></tr><tr><th>Dónde se guarda</th><td>Conversaciones en el historial de tu equipo; tu configuración, en <code>~/.claude/</code>.</td></tr><tr><th>Ten en cuenta</th><td>Abre siempre la carpeta del proyecto: Claude trabaja dentro de ella.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Te pasan el proyecto <code>tareas</code> de un compañero. No sabes qué hace ni cómo se prueba. Antes de cambiar nada, quieres entenderlo.</p>
+      <ol class="goal">
+        <li>Abre el panel de Claude (barra de estado o <kbd>Ctrl</kbd>+<kbd>Esc</kbd>).</li>
+        <li>Escribe <code>/</code> para ver el menú de comandos.</li>
+        <li>Pregúntale qué hace el proyecto y cómo se ejecutan los tests.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>✻ Claude Code</code><code>Ctrl+Esc</code><code>/</code></div>
+    </div>
+    <div class="callout"><b>Preguntar no cambia nada.</b> Para responder, Claude solo lee archivos. Es la forma más segura (y útil) de empezar con código que no conoces.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code># [clic] ✻ Claude Code en la barra de estado (o Ctrl+Esc)
+> /                                          # se abre el menú de comandos
+> ¿qué hace este proyecto y cómo se ejecutan los tests?
+│ ● Read README.md
+│ ● Read tareas.py
+│ Es un gestor de tareas de terminal en Python…
+│ Tests: python -m pytest</code></pre></div>
+  </details>
+</section>
+<section class="slide ex" id="e-mencion" data-title="Selección y @-menciones" data-level="1">
+  <span class="kicker">Preparar el entorno</span>
+  <h2>Señalar código: selección, <kbd>Alt</kbd>+<kbd>K</kbd> y <code>@</code></h2>
+  <details class="pre"><summary>ℹ️ ¿Qué son las @-menciones y la selección? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> <code>@archivo</code> adjunta un archivo a tu mensaje. Si seleccionas líneas en el editor (o pulsas <kbd>Alt</kbd>+<kbd>K</kbd>), se adjuntan solo esas líneas. Claude no tiene que buscar ni leer de más.</p><p><b>Qué vas a hacer.</b> Señalar el test <code>test_completar</code>, pedir que te lo explique y ejecutarlo en el terminal: verás que falla.</p><table class="ficha"><tr><th>Cómo se crea</th><td>No se crea: escribe <code>@</code> y el nombre, o selecciona líneas en el editor.</td></tr><tr><th>Cómo se activa</th><td><b>Tú</b>, en cada mensaje.</td></tr><tr><th>Dónde se guarda</th><td>En ningún sitio: se adjunta solo a ese mensaje.</td></tr><tr><th>Ten en cuenta</th><td>Cuanto más preciso señales, menos contexto gastas.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> No entiendes el test <code>test_completar</code> y quieres preguntar <b>solo</b> por esas líneas, no por todo el proyecto.</p>
+      <ol class="goal">
+        <li>Abre <code>test_tareas.py</code> en el editor y <b>selecciona</b> la función <code>test_completar</code>. Fíjate en el aviso “lines selected” del panel.</li>
+        <li>Pulsa <kbd>Alt</kbd>+<kbd>K</kbd> para insertar la referencia (<code>@test_tareas.py#9-12</code>) y pregunta qué comprueba.</li>
+        <li>Ejecuta los tests en el terminal de VS Code y mira cuál falla.</li>
+      </ol>
+      <div class="cmds"><span>Atajos</span><code>Alt+K</code><code>@archivo</code><code>Ctrl+ñ</code></div>
+    </div>
+    <div class="stack">
+      <div class="callout ok"><b>Menos contexto, mejor respuesta.</b> Señalar las líneas exactas evita que Claude lea de más y se distraiga.</div>
+      <div class="callout"><b>Más menciones.</b> <code>@src/</code> (carpeta), <code>@terminal:nombre</code> (salida de un terminal). Para no compartir la selección: ajuste <code>claudeCode.attachSelection</code>.</div>
+    </div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code># [clic] test_tareas.py en el explorador y selecciona las líneas de test_completar
+# [tecla] Alt+K  → inserta @test_tareas.py#9-12 en la caja de Claude
+> @test_tareas.py#9-12 ¿qué comprueba este test?
+│ ● Read test_tareas.py
+│ test_completar crea dos tareas (A y B), completa la 1…
+python -m pytest                             # en el terminal
+│ FAILED test_tareas.py::test_completar</code></pre></div>
+  </details>
+</section>
+<section class="slide ex" id="e-permiso" data-title="Aprobar cambios en Manual" data-level="1">
+  <span class="kicker">Modos y cambios</span>
+  <h2>Modo Manual: aprobar los cambios uno a uno</h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es el modo Manual? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> En Manual, Claude te enseña cada cambio como un <b>diff</b> (en rojo lo que quita, en verde lo que añade) y espera a que pulses Accept o Reject.</p><p><b>Qué vas a hacer.</b> Pedir una función con su test, aceptar el primer diff y, en el segundo, pasar a «edit automatically».</p><table class="ficha"><tr><th>Cómo se crea</th><td>No se crea: es el modo por defecto.</td></tr><tr><th>Cómo se activa</th><td><b>Tú</b> eliges el modo (selector o <kbd>Shift</kbd>+<kbd>Tab</kbd>). Sigue activo hasta que lo cambies.</td></tr><tr><th>Dónde se guarda</th><td>Solo en esta sesión. Para cambiar el modo por defecto: <code>defaultMode</code> en <code>.claude/settings.json</code>.</td></tr><tr><th>Ten en cuenta</th><td>Lee el diff antes de aceptar: el autor del código eres tú.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> El gestor no permite borrar tareas. Quieres una función <code>eliminar(tareas, numero)</code> con su test.</p>
+      <ol class="goal">
+        <li>Comprueba que el modo es <b>Manual</b> y pide la función y su test.</li>
+        <li>Lee el primer diff y pulsa <b>Accept</b>.</li>
+        <li>En el segundo, elige <b>Accept and edit automatically</b>. Fíjate en cómo cambia el indicador de modo.</li>
+      </ol>
+      <div class="cmds"><span>Botones</span><code>Accept</code><code>Accept and edit automatically</code><code>Reject</code></div>
+    </div>
+    <div class="callout"><b>Reject</b> rechaza el cambio y te deja escribir qué quieres distinto (“usa numero empezando en 1”). Corriges el rumbo sin empezar de nuevo.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code>> añade una función eliminar(tareas, numero) en tareas.py y un test para ella
+│ ● Update tareas.py
+│   + def eliminar(tareas, numero):
+│ [Accept] [Accept and edit automatically] [Reject]
+# [clic] Accept
+│ ● Update test_tareas.py …
+# [clic] Accept and edit automatically     → el modo pasa a «Edit automatically»</code></pre></div>
+  </details>
+</section>
+<section class="slide ex" id="e-plan" data-title="Plan con Opus" data-level="2">
+  <span class="kicker">Modos y cambios</span>
+  <h2>Modo Plan con Opus: pensar antes de tocar</h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es el modo Plan? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> En Plan, Claude solo lee y propone un plan numerado. No toca ningún archivo hasta que lo apruebas. Opus es el modelo más capaz para planificar.</p><p><b>Qué vas a hacer.</b> Planificar con Opus una prioridad para las tareas, revisar el plan y aprobarlo para que lo ejecute.</p><table class="ficha"><tr><th>Cómo se crea</th><td>No se crea: es un modo.</td></tr><tr><th>Cómo se activa</th><td><b>Tú</b>: modo Plan (<kbd>Shift</kbd>+<kbd>Tab</kbd>) o <code>/plan tarea</code>.</td></tr><tr><th>Dónde se guarda</th><td>El plan vive en la conversación. Pide que lo guarde en <code>docs/plan.md</code> si lo quieres conservar.</td></tr><tr><th>Ten en cuenta</th><td>Corrige el plan antes de aprobarlo: es lo más barato de cambiar.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Quieres que cada tarea tenga una <b>prioridad</b> (alta, media, baja). Toca código, tests y README: mejor ver el plan antes, y que lo piense el modelo más capaz.</p>
+      <ol class="goal">
+        <li>Cambia el modelo a <b>Opus</b> con el selector.</li>
+        <li>Cambia el modo a <b>Plan</b> (indicador o <kbd>Shift</kbd>+<kbd>Tab</kbd>).</li>
+        <li>Pide la funcionalidad, lee el plan (no se modifica ningún archivo) y apruébalo.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>Modelo ▾</code><code>Modo ▾</code><code>/plan</code></div>
+    </div>
+    <div class="callout ok"><b>En VS Code real</b> el plan se abre como documento Markdown en el que puedes añadir comentarios antes de aprobarlo. Si no te convence, elige <i>Keep planning</i> y corrígelo.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code># [clic] nombre del modelo → Opus
+# [clic] indicador de modo → Plan
+> añade prioridad (alta, media, baja) a las tareas
+│ ● Read tareas.py · Read test_tareas.py · Read README.md
+│ Plan:
+│   1. agregar(tareas, texto, prioridad="media") …
+│ [Approve and edit automatically] [Approve and review edits] [Keep planning]
+# [clic] Approve and edit automatically</code></pre></div>
+  </details>
+</section>
+<section class="slide ex" id="e-auto" data-title="Modo Auto" data-level="2">
+  <span class="kicker">Modos y cambios</span>
+  <h2>Modo Auto: qué aprueba solo y qué no</h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es el modo Auto? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> En Auto, un clasificador revisa cada acción: aprueba solo lo seguro (editar, ejecutar tests) y te pregunta lo arriesgado (borrar, instalar, publicar).</p><p><b>Qué vas a hacer.</b> Pedir una función en Auto, que no preguntará, y después un borrado, que sí preguntará. Lo rechazarás.</p><table class="ficha"><tr><th>Cómo se crea</th><td>No se crea: es un modo.</td></tr><tr><th>Cómo se activa</th><td><b>Tú</b> eliges el modo; después un clasificador decide <b>en cada acción</b> si pregunta.</td></tr><tr><th>Dónde se guarda</th><td>Solo en esta sesión (o <code>defaultMode</code> en settings).</td></tr><tr><th>Ten en cuenta</th><td>Úsalo con Git limpio y nunca en carpetas con datos importantes.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Quieres trabajar más rápido sin aprobar cada paso, pero sin perder el control de lo peligroso.</p>
+      <ol class="goal">
+        <li>Cambia el modo a <b>Auto</b>.</li>
+        <li>Pide la función <code>eliminar</code> con su test: observa que edita y ejecuta los tests sin preguntar.</li>
+        <li>Pide que borre la carpeta <code>__pycache__</code>: es un borrado, así que <b>sí pregunta</b>. Recházalo.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>Modo ▾ → Auto</code><code>Reject</code></div>
+    </div>
+    <div class="callout warn"><b>Auto no es “sin control”.</b> El clasificador puede equivocarse. Úsalo con Git limpio (para poder deshacer) y nunca en carpetas con datos importantes.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code># [clic] indicador de modo → Auto
+> añade una función eliminar(tareas, numero) y su test
+│ ● Update tareas.py · Update test_tareas.py · Bash python -m pytest   (sin preguntas)
+> borra la carpeta __pycache__
+│ ● Bash rm -rf __pycache__
+│ [Allow] [Always allow] [Reject]
+# [clic] Reject</code></pre></div>
+  </details>
+</section>
+<section class="slide unit-cover" id="u2" data-title="Unidad 2 · Tu primer proyecto" data-unit="2">
+  <div class="num">02</div>
+  <div>
+    <span class="kicker">Unidad 2</span>
+    <h2>Tu primer proyecto</h2>
+    <p class="lead">Una carpeta, una buena petición y tu primer cambio revisado.</p>
+    <ul><li>Crear la carpeta y abrirla</li><li>Cómo pedir bien</li><li>Revisar y volver atrás</li><li>🧪 Practica: <a href="#e-mencion">3 ejercicios</a> al final de la unidad</li></ul>
+  </div>
+</section>
+<section class="slide" id="s2-1" data-title="Crear la carpeta del proyecto">
+  <span class="kicker">2.1</span>
+  <h2>Crear la carpeta del proyecto y abrirla</h2>
+  <div class="cols wide-l">
+    <div class="stack">
+      <p class="lead" style="margin:0">Claude trabaja <b>dentro de la carpeta abierta</b> en VS Code: una carpeta por proyecto.</p>
+      <div class="codewrap"><pre class="sh"><code>mkdir apuntes-ansible       # una carpeta por proyecto
+cd apuntes-ansible
+git init                    # historial desde el primer minuto
+code .                      # abre VS Code aquí</code></pre></div>
+      <p style="margin:0;font-size:.92em;color:var(--muted)">Sin terminal: <i>File → Open Folder</i>. ¿Ya está en GitHub? <code>git clone URL</code> y <code>code .</code></p>
+    </div>
+    <div class="stack">
+      <div class="callout warn"><b>Nunca abras <code>C:\</code> ni tu carpeta de usuario:</b> Claude podría leer y tocar todo.</div>
+      <div class="callout"><b>«¿Confías en los autores?»</b> Sí, si es tu proyecto.</div>
+      <div class="callout ok"><b>Primera petición: pregunta.</b> «¿Qué hay en esta carpeta?» Preguntar no cambia nada.</div>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s2-2" data-title="Cómo pedir bien">
+  <span class="kicker">2.2</span>
+  <h2>Cómo pedir bien a un agente</h2>
+  <div class="cols">
+    <div class="card bad"><h3>✗ Vago</h3><pre class="txt"><code>mejora el tema de playbooks</code></pre><p>¿Qué falla? ¿Dónde? ¿Cuándo está terminado?</p></div>
+    <div class="card ok"><h3>✓ Concreto y comprobable</h3><pre class="txt"><code>El tema 4 no tiene ejercicio. Añádelo en
+@index.html siguiendo el formato de
+@docs/requisitos.md, con el playbook en
+ejemplos/. Sin tocar los demás temas.
+Dime cómo comprobarlo.</code></pre></div>
+  </div>
+  <div class="cols4" style="margin-top:14px">
+    <div class="card tint"><b>Qué</b><p>El objetivo o el síntoma.</p></div>
+    <div class="card tint"><b>Dónde</b><p>Archivos con <code>@</code>.</p></div>
+    <div class="card tint"><b>Límites</b><p>«sin librerías», «solo este archivo».</p></div>
+    <div class="card tint"><b>Comprobación</b><p>Un criterio, un test, una captura.</p></div>
+  </div>
+  <div class="callout" style="margin-top:14px"><b>Trucos:</b> «pregúntame antes de empezar» · «no escribas código todavía» · «dame dos opciones». La entrevista completa la hace <b>grill-me</b> (<a href="#s8-5">8.5</a>).</div>
+</section>
+<section class="slide" id="s2-3" data-title="Revisar y volver atrás">
+  <span class="kicker">2.3</span>
+  <h2>Revisar cambios y volver atrás</h2>
+  <div class="cols3">
+    <div class="card ind"><h3>Diff</h3><p>Cada cambio, lado a lado. <b>Accept</b> o <b>Reject</b>; al rechazar, di qué quieres distinto.</p></div>
+    <div class="card cop"><h3>⟲ Rewind</h3><p>Ratón sobre tu mensaje (o <code>/rewind</code>): deshace los archivos, bifurca la conversación o las dos cosas.</p></div>
+    <div class="card ok"><h3>Git</h3><p>Un commit por paso que funciona. Es lo único que lo deshace <b>todo</b>.</p></div>
+  </div>
+  <div class="callout warn" style="margin-top:14px"><b>Rewind no deshace lo que hacen los comandos</b> (un borrado, un commit, un push). Por eso: commits frecuentes.</div>
+</section>
+<section class="slide ex" id="e-deshacer" data-title="Volver atrás con rewind" data-level="2">
+  <span class="kicker">Modos y cambios</span>
+  <h2>Deshacer un cambio que no te gusta</h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es Rewind? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> Antes de cada mensaje tuyo que cambia archivos, Claude guarda un <b>punto de control</b>. El botón ⟲ Rewind devuelve el código a ese punto.</p><p><b>Qué vas a hacer.</b> Dejar que Claude añada colores con una librería que no está instalada, ver que el programa falla y volver atrás.</p><table class="ficha"><tr><th>Cómo se crea</th><td><b>Automático</b>: Claude guarda un punto de control antes de cada mensaje que cambia archivos.</td></tr><tr><th>Cómo se activa</th><td><b>Tú</b>: ⟲ sobre tu mensaje.</td></tr><tr><th>Dónde se guarda</th><td>En la sesión, en tu equipo. No va a Git.</td></tr><tr><th>Ten en cuenta</th><td>No deshace comandos ya ejecutados: instalaciones, commits o borrados.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Pides colores en la salida y Claude añade la librería <code>colorama</code>, que no está instalada: el programa ya no arranca.</p>
+      <ol class="goal">
+        <li>Pide “añade colores a la salida de listar”, acepta y deja que lo pruebe.</li>
+        <li>Al ver el error, pasa el ratón por tu mensaje y pulsa <b>⟲ Rewind code to here</b>.</li>
+        <li>Comprueba en el terminal con <code>python tareas.py</code> que vuelve a funcionar.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>⟲ Rewind code to here</code></div>
+    </div>
+    <div class="callout"><b>Puntos de control.</b> Antes de cada mensaje tuyo se guarda el estado de los archivos que Claude edita. También puedes escribir <code>/rewind</code>.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code>> añade colores a la salida de listar
+│ ● Update tareas.py  + from colorama import Fore
+# [clic] Accept   ·   [clic] Allow (python tareas.py)
+│ ModuleNotFoundError: No module named 'colorama'
+# [ratón] sobre tu mensaje → ⟲ → Rewind code to here
+python tareas.py                             # terminal
+│ 1. [x] Estudiar Git</code></pre></div>
+  </details>
+</section>
+<section class="slide unit-cover" id="u3" data-title="Unidad 3 · CLAUDE.md: la memoria del proyecto" data-unit="3">
+  <div class="num">03</div>
+  <div>
+    <span class="kicker">Unidad 3</span>
+    <h2>CLAUDE.md: la memoria del proyecto</h2>
+    <p class="lead">Claude no recuerda nada entre sesiones. Lo que deba saber siempre, va aquí.</p>
+    <ul><li>Qué es y qué poner</li><li>Tres niveles: equipo, local y personal</li><li>Crearlo con <code>/init</code></li><li>🧪 Practica: <a href="#e-init">3 ejercicios</a> al final de la unidad</li></ul>
+  </div>
+</section>
+<section class="slide" id="s3-1" data-title="Qué es CLAUDE.md">
+  <span class="kicker">3.1</span>
+  <h2>Qué es <code>CLAUDE.md</code> y qué poner</h2>
+  <div class="cols">
+    <div class="stack">
+      <p class="lead" style="margin:0">Un Markdown que Claude <b>lee entero al empezar cada conversación</b>. Es la información que le darías a un compañero nuevo.</p>
+      <div class="cols">
+        <div class="card ok"><h3>✓ Sí</h3><ul class="dots"><li>Cómo se ejecuta y se prueba</li><li>Estructura de carpetas</li><li>Normas que no se deducen del código</li><li>Cómo trabajamos</li></ul></div>
+        <div class="card bad"><h3>✗ No</h3><ul class="dots"><li>Lo que ya dice el código</li><li>Procedimientos largos (→ skill)</li><li>Secretos</li><li>Cosas que ya no son ciertas</li></ul></div>
+      </div>
+      <div class="callout warn"><b>Corto y cierto.</b> Se carga en cada mensaje, y si algo es falso Claude lo creerá siempre. Son indicaciones: lo que <b>no puede fallar</b> va en un hook (<a href="#s10-1">10.1</a>).</div>
+    </div>
+    <div class="stack">
+    <pre class="txt"><code># Apuntes interactivos de Ansible
+Web estática de apuntes para clase y repaso.
+Contexto: @README.md · Criterios: @docs/requisitos.md
+
+## Comandos
+- Comprobar: ansible-lint ejemplos/
+
+## Normas
+- HTML, CSS y JS sin librerías ni CDN.
+- El YAML del texto se copia de ejemplos/.
+
+## Cómo trabajamos
+- Cambio grande: pregunta y plan en docs/plan.md.
+- Al terminar: ✓/✗ por criterio y mensaje de commit.
+
+## Nunca
+- Cambiar los criterios para que «pasen».</code></pre>
+    <p style="margin:0;font-size:.9em;color:var(--muted)"><code>ansible-lint</code> = el revisor de Ansible: avisa de errores y malas prácticas en los playbooks.</p></div>
+  </div>
+</section>
+<section class="slide" id="s3-2" data-title="Dónde vive CLAUDE.md">
+  <span class="kicker">3.2</span>
+  <h2>Tres niveles: equipo, solo tú en el proyecto, solo tú siempre</h2>
+  <div class="cols">
+    <div class="tw"><table>
+      <tr><th>Archivo</th><th>Para</th><th>¿A Git?</th></tr>
+      <tr><td><code>CLAUDE.md</code></td><td>Todo el equipo, este proyecto</td><td><span class="pill ok">sí</span></td></tr>
+      <tr><td><code>CLAUDE.local.md</code></td><td>Solo tú, este proyecto</td><td><span class="pill bad">no</span></td></tr>
+      <tr><td><code>~/.claude/CLAUDE.md</code></td><td>Solo tú, todos tus proyectos</td><td>—</td></tr>
+    </table>
+    <p style="margin:.6em .9em;font-size:.92em">Se cargan <b>todos</b>. Si chocan, manda el más concreto (el del proyecto).</p></div>
+    <div class="stack">
+      <pre class="txt"><code># ~/.claude/CLAUDE.md  (Windows: C:\Users\tú\.claude)
+- Responde siempre en español.
+- Antes de un commit, enséñame el diff.</code></pre>
+      <div class="callout"><b>Importar otros archivos:</b> <code>@README.md</code>, <code>@docs/requisitos.md</code>. ¿Ya hay un <code>AGENTS.md</code>? Pon <code>@AGENTS.md</code>.</div>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s3-3" data-title="Crearlo con /init">
+  <span class="kicker">3.3</span>
+  <h2>Crearlo y mantenerlo: <code>/init</code> y <code>/memory</code></h2>
+  <div class="cols wide-l">
+    <div class="codewrap"><pre class="sh"><code># proyecto con código: Claude lo lee y escribe CLAUDE.md
+> /init
+│ ● Read README.md · ejemplos/ · index.html
+│ ● Write CLAUDE.md        [Accept] [Reject]
+# ya existe: /init propone mejoras
+# añadir una norma
+> añade a CLAUDE.md: los módulos siempre con FQCN
+# ver qué CLAUDE.md se cargan y abrir uno
+> /memory</code></pre></div>
+    <div class="tw"><table>
+      <tr><th>Tu caso</th><th>Cómo crearlo</th></tr>
+      <tr><td>Ya hay código</td><td><code>/init</code> y revisa el diff</td></tr>
+      <tr><td>Carpeta vacía, proyecto nuevo</td><td><code>/proyecto-nuevo</code> (<a href="#s6-2">6.2</a>)</td></tr>
+      <tr><td>Ya tienes una plantilla buena</td><td>Cópiala y pasa <code>/init</code> para completarla</td></tr>
+    </table>
+    <p style="margin:.6em .9em;font-size:.92em"><b><code>/memory</code></b>: lista los CLAUDE.md que Claude tiene cargados (el tuyo de usuario y el del proyecto) y abre el que elijas en el editor para cambiarlo a mano.</p>
+    <p style="margin:.6em .9em;font-size:.92em">Tras cada decisión importante: «actualiza CLAUDE.md con lo que hemos decidido».</p></div>
+  </div>
+</section>
+<section class="slide ex" id="e-init" data-title="Generar CLAUDE.md con /init" data-level="1">
+  <span class="kicker">CLAUDE.md</span>
+  <h2>Generar CLAUDE.md con <code>/init</code></h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es CLAUDE.md? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> Un archivo Markdown en la raíz del proyecto que Claude lee al empezar <b>cada</b> conversación: comandos, estructura y normas. <code>/init</code> genera un primer borrador analizando el proyecto.</p><p><b>Qué vas a hacer.</b> Generar CLAUDE.md con /init, aceptarlo y comprobar que lo que dice es cierto.</p><table class="ficha"><tr><th>Cómo se crea</th><td>Con <code>/init</code>, o escribiéndolo a mano (es Markdown).</td></tr><tr><th>Cómo se activa</th><td><b>Solo</b>: se carga al empezar cada conversación.</td></tr><tr><th>Dónde se guarda</th><td><code>CLAUDE.md</code> en la raíz (va a Git: todo el equipo). Solo tuyo: <code>CLAUDE.local.md</code> o <code>~/.claude/CLAUDE.md</code>.</td></tr><tr><th>Ten en cuenta</th><td>Ocupa contexto siempre: que sea breve y cierto.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Cada vez que abres una conversación, Claude tiene que redescubrir cómo se ejecutan los tests. Quieres que lo sepa siempre.</p>
+      <ol class="goal">
+        <li>En el panel, lanza <code>/init</code>.</li>
+        <li>Revisa el diff del nuevo archivo y acéptalo.</li>
+        <li>Abre <code>CLAUDE.md</code> en el editor y comprueba que lo que dice es cierto.</li>
+      </ol>
+      <div class="cmds"><span>Comandos</span><code>/init</code><code>/memory</code></div>
+    </div>
+    <div class="callout warn"><b>Revísalo siempre.</b> <code>/init</code> es un borrador. Si escribe algo falso (un comando que no existe), Claude lo creerá en todas las conversaciones.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code>> /init
+│ ● Read README.md · Read tareas.py · Read test_tareas.py
+│ ● Write CLAUDE.md          [Accept] [Reject]
+# [clic] Accept
+# [clic] CLAUDE.md en el explorador: revisa el contenido</code></pre></div>
+  </details>
+</section>
+<section class="slide ex" id="e-reglas" data-title="Añadir normas a CLAUDE.md" data-level="2">
+  <span class="kicker">CLAUDE.md</span>
+  <h2>Añadir normas del proyecto a CLAUDE.md</h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es una norma en CLAUDE.md? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> Una línea de CLAUDE.md que Claude tiene en cuenta en todas las conversaciones del proyecto, como «comentarios en español». Es una indicación: la sigue, pero no está garantizado.</p><p><b>Qué vas a hacer.</b> Añadir dos normas: una pidiéndoselo a Claude y otra escribiéndola tú en el editor.</p><table class="ficha"><tr><th>Cómo se crea</th><td>«recuerda que…», <code>/memory</code> o editando el archivo.</td></tr><tr><th>Cómo se activa</th><td><b>Solo</b>, en cada conversación del proyecto.</td></tr><tr><th>Dónde se guarda</th><td><code>CLAUDE.md</code> (equipo) o <code>CLAUDE.local.md</code> (solo tú).</td></tr><tr><th>Ten en cuenta</th><td>Es una indicación: lo que no puede fallar, con permisos o hooks.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> En tu equipo hay dos normas: los comentarios van <b>en español</b> y hay que <b>ejecutar pytest</b> después de cada cambio. Quieres que Claude las cumpla sin repetírselas.</p>
+      <ol class="goal">
+        <li>Añade la norma del español pidiéndoselo a Claude (“recuerda que…”).</li>
+        <li>Añade la norma de pytest editando tú <code>CLAUDE.md</code> en el editor y guardando (<kbd>Ctrl</kbd>+<kbd>S</kbd>).</li>
+      </ol>
+      <div class="cmds"><span>Formas</span><code>recuerda que…</code><code>editor + Ctrl+S</code></div>
+    </div>
+    <div class="callout"><b>Dos caminos, mismo resultado.</b> Pedírselo es rápido; editar a mano te da control exacto. CLAUDE.md es un archivo normal: también va a Git.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code>> recuerda que los comentarios del código van siempre en español
+│ ● Update CLAUDE.md         [Accept] [Reject]
+# [clic] Accept
+# [clic] CLAUDE.md en el explorador, añade al final y guarda con Ctrl+S:
+# - Ejecuta `python -m pytest` después de cada cambio</code></pre></div>
+  </details>
+</section>
+<section class="slide unit-cover" id="u4" data-title="Unidad 4 · Comandos slash y ahorro de tokens" data-unit="4">
+  <div class="num">04</div>
+  <div>
+    <span class="kicker">Unidad 4</span>
+    <h2>Comandos slash y ahorro de tokens</h2>
+    <p class="lead">Escribe <code>/</code> en la caja de Claude: los comandos que ahorran, consultan y ordenan tu trabajo.</p>
+    <ul><li>Qué es un comando slash</li><li>La ventana de contexto</li><li>Sesiones: retomar, compactar, limpiar</li><li>Cómo ahorrar tokens</li><li>Los habituales: un día de trabajo</li><li>Referencia</li><li>Crear tu propio comando</li><li>🧪 Practica: <a href="#e-compact">3 ejercicios</a> al final de la unidad</li></ul>
+  </div>
+</section>
+<section class="slide" id="s4-1" data-title="Qué es un comando slash">
+  <span class="kicker">4.1</span>
+  <h2>Qué es un comando slash</h2>
+  <div class="cols">
+    <div class="stack">
+      <p class="lead" style="margin:0">Un <b>atajo</b> que empieza por <code>/</code>. Algunos cambian la sesión; otros lanzan una tarea con instrucciones ya escritas.</p>
+      <pre class="txt"><code>/nombre  argumentos
+/model   opus
+/compact conserva solo el plan del tema 6</code></pre>
+      <div class="callout warn"><b>La lista cambia</b> con cada versión y con lo que instales: escribe <code>/</code> para ver la tuya. No existen <code>/edit</code> ni <code>/terminal</code>.</div>
+    </div>
+    <div class="tw"><table>
+      <tr><th>De dónde sale</th><th>Ejemplos</th></tr>
+      <tr><td><b>Integrados</b><br><small>vienen con Claude Code</small></td><td><code>/clear</code> <code>/model</code> <code>/init</code> <code>/code-review</code></td></tr>
+      <tr><td><b>De skills y plugins</b><br><small>al instalarlos</small></td><td><code>/grill-me</code> <code>/ponytail</code> <code>/impeccable</code></td></tr>
+      <tr><td><b>Tuyos</b><br><small>un archivo en <code>.claude/</code></small></td><td><code>/revisar</code> <code>/proyecto-nuevo</code></td></tr>
+    </table></div>
+  </div>
+</section>
+<section class="slide" id="s4-2" data-title="La ventana de contexto">
+  <span class="kicker">4.2</span>
+  <h2>La ventana de contexto: su memoria de trabajo</h2>
+  <div class="ctxbar" aria-label="Ejemplo de reparto del contexto">
+    <span style="width:12%;background:#4b6680">sistema</span><span style="width:6%;background:#054a7a">CLAUDE</span><span style="width:30%;background:#0769ad">archivos leídos</span><span style="width:22%;background:#0b8763">salidas</span><span style="width:10%;background:#a06600">chat</span><span style="width:20%;background:var(--surface-2);color:var(--muted)">libre</span>
+  </div>
+  <div class="cols" style="margin-top:16px">
+    <ul class="dots">
+      <li>Todo lo que lee, ejecuta y habláis ocupa <b>tokens</b> (≈ ¾ de palabra)</li>
+      <li><b>Cada mensaje vuelve a procesarlo todo</b>: con 80.000 tokens ocupados, «corrige la línea 4» procesa 80.000</li>
+      <li>Cuanto más llena: más lenta, más cara y más despistada</li>
+      <li>Al llenarse, se <b>compacta</b> sola</li>
+    </ul>
+    <div class="callout ok"><b>Regla de oro: una tarea = una conversación.</b><br>Mira cómo va con <code>/context</code> o el indicador ◔.</div>
+  </div>
+</section>
+<section class="slide" id="s4-3" data-title="Sesiones">
+  <span class="kicker">4.3</span>
+  <h2>Sesiones: retomar, limpiar y compactar</h2>
+  <div class="tw cmd"><table>
+    <tr><th>Comando o botón</th><th>Qué hace</th><th>Cuándo</th></tr>
+    <tr><td><code>/context</code> · ◔</td><td>Muestra qué ocupa el contexto</td><td>Va lento u olvida cosas</td></tr>
+    <tr><td><code>/compact [qué conservar]</code></td><td>Resume y descarta lo viejo</td><td>Misma tarea, charla larga</td></tr>
+    <tr><td><b>Auto-compact</b> (automático)</td><td>Compacta solo cuando el contexto se llena</td><td>Activo por defecto; se apaga en <code>/config</code>. Mejor <code>/compact</code> tú antes: eliges qué conservar</td></tr>
+    <tr><td><code>/clear</code> · botón ＋</td><td>Conversación nueva y vacía</td><td>Cambias de tarea</td></tr>
+    <tr><td><code>/resume</code> · 🕘</td><td>Retoma una anterior</td><td>Seguir mañana</td></tr>
+    <tr><td><code>/btw pregunta</code></td><td>Pregunta al margen, sin guardarla</td><td>Una duda suelta</td></tr>
+  </table></div>
+  <div class="callout copper"><b>El historial no gasta:</b> solo consume la conversación activa. <code>/clear</code> no borra nada; vuelves con <code>/resume</code>.</div>
+</section>
+<section class="slide" id="s4-4" data-title="Ahorrar tokens">
+  <span class="kicker">4.4</span>
+  <h2>Cómo ahorrar</h2>
+  <div class="cols4">
+    <div class="card ind"><span class="big">1</span><b>Mirar</b><p><code>/context</code> · <code>/usage</code></p></div>
+    <div class="card cop"><span class="big">2</span><b>Compactar</b><p>Misma tarea → <code>/compact</code></p></div>
+    <div class="card ok"><span class="big">3</span><b>Empezar de nuevo</b><p>Tarea nueva → <code>/clear</code></p></div>
+    <div class="card warn"><span class="big">4</span><b>Elegir bien</b><p>Modelo y esfuerzo justos</p></div>
+  </div>
+  <div class="tw" style="margin-top:14px"><table>
+    <tr><th>Hábito</th><th>Por qué ahorra</th></tr>
+    <tr><td>Señalar con <code>@archivo</code> o selección</td><td>No busca ni lee de más</td></tr>
+    <tr><td>Documentar en Markdown; no pegar logs enteros</td><td>El texto plano y el error exacto ocupan poco</td></tr>
+    <tr><td><b>CLAUDE.md corto</b> · procedimientos en <b>skills</b></td><td>CLAUDE.md se carga siempre; una skill, solo al usarla</td></tr>
+    <tr><td>Desactivar plugins y MCP que no uses</td><td>Ocupan contexto en cada mensaje</td></tr>
+    <tr><td>Subagentes para buscar o revisar (<a href="#s12-1">12.1</a>)</td><td>Te devuelven solo el resumen</td></tr>
+  </table></div>
+</section>
+<section class="slide" id="s4-5" data-title="Los habituales, con ejemplos">
+  <span class="kicker">4.5</span>
+  <h2>Los habituales: un día de trabajo</h2>
+  <div class="cols wide-l">
+    <div class="codewrap"><pre class="sh"><code># al llegar: retomar lo de ayer
+> /resume
+# tarea nueva = conversación nueva
+> /clear
+# pensar antes de tocar, con el modelo más capaz
+> /model opus
+> /plan añade el tema 7, Roles
+# construir con un modelo más barato
+> /model sonnet
+# la charla se alarga: ¿cuánto llevo?
+> /context
+> /compact conserva solo el plan y los criterios
+# antes de terminar
+> /code-review
+> /usage</code></pre></div>
+    <div class="tw"><table>
+      <tr><th>Situación</th><th>Comando</th></tr>
+      <tr><td>Proyecto nuevo con código</td><td><code>/init</code></td></tr>
+      <tr><td>Cambio grande</td><td><code>/plan tarea</code></td></tr>
+      <tr><td>Va lento u olvida</td><td><code>/context</code> → <code>/compact</code></td></tr>
+      <tr><td>Cambias de tarea</td><td><code>/clear</code></td></tr>
+      <tr><td>Algo ha salido mal</td><td><code>/rewind</code></td></tr>
+      <tr><td>Duda al margen</td><td><code>/btw ¿qué es YAML?</code></td></tr>
+      <tr><td>Antes del commit</td><td><code>/code-review</code></td></tr>
+      <tr><td>¿Me queda uso?</td><td><code>/usage</code></td></tr>
+    </table></div>
+  </div>
+</section>
+<section class="slide ex" id="e-compact" data-title="Contexto lleno" data-level="2">
+  <span class="kicker">Contexto y tokens</span>
+  <h2>Contexto lleno: compactar y empezar de nuevo</h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es la ventana de contexto? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> Es la memoria de trabajo de la conversación: mensajes, archivos leídos y salidas de comandos. Si se llena, Claude rinde peor y cada mensaje cuesta más. <code>/context</code> muestra qué ocupa y <code>/compact</code> la resume.</p><p><b>Qué vas a hacer.</b> Partir de una conversación al 91 %, mirarla con /context, compactarla diciendo qué conservar y abrir una nueva.</p><table class="ficha"><tr><th>Cómo se crea</th><td>No se crea: es un comando.</td></tr><tr><th>Cómo se activa</th><td><b>Tú</b>: <code>/compact [qué conservar]</code>. También <b>solo</b>, cuando el contexto se llena.</td></tr><tr><th>Dónde se guarda</th><td>El resumen sustituye a la conversación.</td></tr><tr><th>Ten en cuenta</th><td>Lo que no pidas conservar puede perderse: dilo en el <code>/compact</code>.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Llevas toda la tarde en la misma conversación con el bug de <code>completar</code>. Claude va lento y el indicador marca un <b>91 %</b>. Aún te queda un detalle de ese bug y después quieres empezar algo distinto.</p>
+      <ol class="goal">
+        <li>Mira el detalle del contexto con <code>/context</code>.</li>
+        <li>Compacta indicando qué conservar.</li>
+        <li>Al terminar el bug, abre una <b>nueva conversación</b>.</li>
+        <li>Comprueba en el <b>historial</b> que la anterior sigue ahí.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>/context</code><code>/compact</code><code>＋</code><code>🕘</code></div>
+    </div>
+    <div class="callout"><b>Fíjate en el indicador</b> al pie de la caja de Claude antes y después de compactar.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code>> /context
+│ ⛁ ⛁ ⛁ ⛁ ⛁ ⛁ ⛁ ⛁ ⛁ ⛶   91% used
+> /compact conserva solo lo relativo al bug de completar
+│ ✻ Conversation compacted
+# [clic] ＋ (nueva conversación)
+# [clic] 🕘 Session history → aparece la conversación anterior</code></pre></div>
+  </details>
+</section>
+<section class="slide ex" id="e-clear" data-title="/clear y /resume" data-level="1">
+  <span class="kicker">Contexto</span>
+  <h2><code>/clear</code> al cambiar de tarea, <code>/resume</code> para volver</h2>
+  <details class="pre"><summary>ℹ️ ¿Qué hacen /clear y /resume? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> <code>/clear</code> (o <code>/new</code>) empieza una conversación vacía. La anterior queda guardada en el historial y <code>/resume</code> la recupera.</p><p><b>Qué vas a hacer.</b> Cambiar de tarea con el contexto limpio y volver después a la conversación anterior.</p><table class="ficha"><tr><th>Cómo se crea</th><td>No se crea: son comandos.</td></tr><tr><th>Cómo se activa</th><td><b>Tú</b>: <code>/clear</code>, <code>/new</code> o ＋ para empezar; <code>/resume</code> o 🕘 para volver.</td></tr><tr><th>Dónde se guarda</th><td>Las conversaciones quedan en el historial de tu equipo.</td></tr><tr><th>Ten en cuenta</th><td>CLAUDE.md se carga igual en la conversación nueva.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Acabas de arreglar un bug en una conversación larga. Ahora quieres algo distinto: arrastrar ese contexto gasta tokens y puede confundir a Claude.</p>
+      <ol class="goal">
+        <li>Mira cuánto ocupa con <code>/context</code>.</li>
+        <li>Empieza de cero con <code>/clear</code>.</li>
+        <li>Pide «añade una función eliminar con su test».</li>
+        <li>Vuelve a la conversación del bug: <code>/resume</code> y elige la 1.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>/context</code><code>/clear</code><code>/resume</code></div>
+    </div>
+    <div class="callout"><b>¿/clear o /compact?</b> <code>/clear</code>: tarea nueva, contexto vacío. <code>/compact</code>: misma tarea, resumen de lo hablado. CLAUDE.md se carga en los dos casos.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code>> /context
+│ ⛁ ⛁ ⛁ ⛁ ⛁ ⛁ ⛶ ⛶ ⛶ ⛶  58% used
+> /clear
+> añade una función eliminar con su test
+│ ● Update tareas.py …   [Accept]
+> /resume
+│ 1. arregla el bug de completar
+> /resume 1</code></pre></div>
+  </details>
+</section>
+<section class="slide ex" id="e-comando" data-title="Un comando propio" data-level="2">
+  <span class="kicker">Personalizar</span>
+  <h2>Crear un comando propio: <code>/revisar</code></h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es un comando propio? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> Un archivo <code>.md</code> en <code>.claude/commands/</code> con un prompt. Su nombre se convierte en <code>/nombre</code>, y <code>$ARGUMENTS</code> recoge lo que escribas detrás.</p><p><b>Qué vas a hacer.</b> Crear <code>/revisar</code> para pedir la revisión de un archivo sin volver a escribir el prompt.</p><table class="ficha"><tr><th>Cómo se crea</th><td>Un archivo <code>.md</code> con el prompt, a mano o pidiéndoselo a Claude.</td></tr><tr><th>Cómo se activa</th><td><b>Solo tú</b>: <code>/nombre argumentos</code>.</td></tr><tr><th>Dónde se guarda</th><td><code>.claude/commands/</code> (equipo) o <code>~/.claude/commands/</code> (todos tus proyectos).</td></tr><tr><th>Ten en cuenta</th><td>Si además quieres que Claude lo use solo cuando encaje, conviértelo en skill.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Antes de entregar, siempre pides lo mismo: “revisa este archivo, dime posibles errores y mejoras, sin cambiar nada”. Quieres un atajo.</p>
+      <ol class="goal">
+        <li>Crea <code>.claude/commands/revisar.md</code> con el prompt, usando <code>$ARGUMENTS</code> para el archivo: a mano con <b>＋</b> en el explorador <b>o pidiéndoselo a Claude en el chat</b>.</li>
+        <li>Comprueba en el explorador que el archivo está en <code>.claude/commands/</code>.</li>
+        <li>En el panel, lánzalo: <code>/revisar tareas.py</code>.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>＋ Nuevo archivo</code><code>Ctrl+S</code><code>/revisar</code></div>
+    </div>
+    <div class="stack">
+      <div class="callout ok"><b>Todo desde el chat:</b> «crea un comando /revisar en .claude/commands/revisar.md que revise el archivo que le pase, sin cambiar nada». Claude crea el archivo en esa ruta; tú pulsas Accept.</div>
+      <div class="callout"><b>Comandos de equipo.</b> Al estar en el proyecto, tus compañeros tendrán <code>/revisar</code> al hacer <code>git pull</code>. Los personales van en <code>~/.claude/commands/</code>.</div>
+    </div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code># opción A · pídeselo en el chat
+> crea un comando /revisar en .claude/commands/revisar.md que revise el archivo que le pase, sin cambiar nada
+│ ● Write .claude/commands/revisar.md   [Accept]
+# opción B · [clic] ＋ en el explorador → .claude/commands/revisar.md, escribe y guarda:
+# Revisa @$ARGUMENTS. Enumera posibles errores, casos límite sin probar
+# y mejoras de legibilidad. No modifiques ningún archivo.
+> /revisar tareas.py
+│ ● Read tareas.py
+│ Revisión de tareas.py: 1. completar() usa un índice…</code></pre></div>
+  </details>
+</section>
+<section class="slide unit-cover" id="u5" data-title="Unidad 5 · Skills: enséñale lo que repites" data-unit="5">
+  <div class="num">05</div>
+  <div>
+    <span class="kicker">Unidad 5</span>
+    <h2>Skills: enséñale lo que repites</h2>
+    <p class="lead">Una skill es una <b>receta</b> que Claude solo lee cuando la necesita.</p>
+    <ul><li>Qué es y cómo se activa</li><li>Anatomía de <code>SKILL.md</code></li><li>Crear una skill: <code>/subir</code></li><li>Las integradas más usadas</li><li>¿Skill, comando o CLAUDE.md?</li><li>🧪 Practica: <a href="#e-skill">2 ejercicios</a> al final de la unidad</li></ul>
+  </div>
+</section>
+<section class="slide" id="s5-1" data-title="Qué es una skill">
+  <span class="kicker">5.1</span>
+  <h2>Qué es una skill y cómo se activa</h2>
+  <div class="flow">
+    <div class="ind"><b>1. Lee las descripciones</b><small>de todas las skills: poco texto, siempre</small></div>
+    <div class="cop"><b>2. Tu petición encaja</b><small>«añade el tema de roles»</small></div>
+    <div class="ok"><b>3. Carga la skill entera</b><small>y sigue sus pasos</small></div>
+  </div>
+  <div class="cols" style="margin-top:16px">
+    <ul class="dots">
+      <li>Una <b>carpeta</b> con un <code>SKILL.md</code> y, si hace falta, plantillas o scripts</li>
+      <li>Se activa <b>sola</b>, si tu petición encaja con su descripción, o <b>a mano</b> con <code>/nombre</code></li>
+      <li>Ahorra contexto: el cuerpo solo se carga al usarla</li>
+    </ul>
+    <div class="tw"><table>
+      <tr><th>Dónde vive</th><th>Quién la usa</th></tr>
+      <tr><td><code>.claude/skills/</code></td><td>Todo el equipo (va a Git)</td></tr>
+      <tr><td><code>~/.claude/skills/</code></td><td>Solo tú, en todos tus proyectos</td></tr>
+      <tr><td>Dentro de un plugin</td><td>Quien lo instale (<a href="#u8">unidad 8</a>)</td></tr>
+    </table></div>
+  </div>
+</section>
+<section class="slide" id="s5-2" data-title="Anatomía de SKILL.md">
+  <span class="kicker">5.2</span>
+  <h2>Anatomía de un <code>SKILL.md</code></h2>
+  <div class="cols">
+    <pre class="txt"><code>.claude/skills/subir/SKILL.md
+---
+name: subir
+description: Guarda y sube los cambios a GitHub.
+  Úsala cuando pidan subir, publicar o hacer push.
+---
+1. Muestra `git status` y resume los cambios.
+2. Propón un mensaje de commit en español.
+3. Tras mi visto bueno: commit y `git push`.
+4. Nunca uses --force.</code></pre>
+    <div class="stack">
+      <div class="tw"><table>
+        <tr><th>Parte</th><th>Para</th></tr>
+        <tr><td><code>name</code></td><td>El comando: <code>/subir</code></td></tr>
+        <tr><td><code>description</code></td><td><b>Qué hace y cuándo usarla</b>. Es lo único que Claude lee siempre: de ella depende que la elija.</td></tr>
+        <tr><td>Cuerpo</td><td>Los pasos, numerados y concretos</td></tr>
+      </table></div>
+      <div class="callout ok"><b>Dos formas de usarla:</b> «súbelo a GitHub» (la elige sola) o <code>/subir</code> (la lanzas tú). Cómo crearla: <a href="#s5-3">5.3</a>.</div>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s5-3" data-title="Crear una skill: /subir">
+  <span class="kicker">5.3</span>
+  <h2>Crear una skill paso a paso: <code>/subir</code></h2>
+  <div class="cols wide-l">
+    <div class="stack">
+      <div class="codewrap"><pre class="sh"><code># 1. Pídela en el chat
+> crea una skill de proyecto llamada subir que muestre
+  git status, proponga un mensaje de commit en español
+  y, tras mi visto bueno, haga commit y push. Nunca --force.
+│ ● Write .claude/skills/subir/SKILL.md     [Accept]
+# 2. Conversación nueva (＋) y compruébala
+> /skills
+│ subir · Guarda y sube los cambios a GitHub…
+# 3. Úsala
+> súbelo a GitHub                 # o /subir
+│ 2 archivos cambiados · «Añade el tema 2» ¿ok?</code></pre></div>
+    </div>
+    <div class="stack">
+      <div class="tw"><table>
+        <tr><th>Pide una skill…</th><th>Se guarda en</th><th>Funciona</th></tr>
+        <tr><td>«de proyecto»</td><td><code>.claude/skills/</code></td><td>Solo en este proyecto; va a Git y la usa el equipo</td></tr>
+        <tr><td>«de usuario»</td><td><code>~/.claude/skills/</code></td><td>En todos tus proyectos, solo tú</td></tr>
+      </table></div>
+      <div class="callout"><b>Revisa el <code>SKILL.md</code> antes de aceptar:</b> sobre todo la <code>description</code>, que decide cuándo se usa.</div>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s5-4" data-title="Skills integradas más usadas">
+  <span class="kicker">5.4</span>
+  <h2>Las skills integradas más usadas</h2>
+  <div class="cols wide-l">
+    <div class="tw cmd"><table>
+      <tr><th>Comando</th><th>Qué hace</th><th>Ejemplo</th></tr>
+      <tr><td><code>/code-review</code></td><td>Busca errores en lo que has cambiado</td><td><code>/code-review --fix</code> también los corrige</td></tr>
+      <tr><td><code>/security-review</code></td><td>Busca vulnerabilidades en los cambios</td><td>Antes de publicar un formulario</td></tr>
+      <tr><td><code>/simplify</code></td><td>Simplifica el código cambiado</td><td>Tras una función que quedó larga</td></tr>
+      <tr><td><code>/loop</code></td><td>Repite una tarea cada cierto tiempo</td><td><code>/loop 10m revisa si la web compila</code></td></tr>
+      <tr><td><code>/fewer-permission-prompts</code></td><td>Propone permisos para preguntar menos</td><td>Tras unos días de trabajo</td></tr>
+    </table></div>
+    <div class="stack">
+      <div class="callout ok"><b>Vienen con Claude Code:</b> no se instalan. Las de los plugins llegan en la <a href="#u8">unidad 8</a>.</div>
+      <div class="callout"><b>Crear skills con ayuda:</b> el plugin oficial <b>skill-creator</b> las escribe, las prueba y mejora su descripción.</div>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s5-5" data-title="¿Skill, comando o CLAUDE.md?">
+  <span class="kicker">5.5</span>
+  <h2>¿Skill, comando o CLAUDE.md?</h2>
+  <div class="tw"><table>
+    <tr><th></th><th>CLAUDE.md</th><th>Comando</th><th>Skill</th></tr>
+    <tr><td><b>Qué es</b></td><td>Datos y normas</td><td>Un prompt guardado</td><td>Un procedimiento con pasos (y archivos)</td></tr>
+    <tr><td><b>Quién lo activa</b></td><td>Siempre</td><td>Tú: <code>/nombre</code></td><td>Claude, por la descripción, o tú</td></tr>
+    <tr><td><b>Contexto</b></td><td>Siempre, entero</td><td>Al usarlo</td><td>Descripción siempre; el resto al usarla</td></tr>
+    <tr><td><b>Ejemplo</b></td><td>«Módulos con FQCN»</td><td><code>/revisar tema 4</code></td><td><code>/nuevo-tema roles</code></td></tr>
+  </table></div>
+  <div class="callout ok" style="margin-top:14px"><b>Regla:</b> si vale para todo, CLAUDE.md. Si repites un prompt, comando. Si repites un procedimiento, skill.</div>
+</section>
+<section class="slide ex" id="e-skill" data-title="Crear y usar una skill" data-level="2">
+  <span class="kicker">Personalizar</span>
+  <h2>Una skill para el informe de tests</h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es una skill? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> Una carpeta con un <code>SKILL.md</code>: <code>name</code>, <code>description</code> (qué hace y cuándo usarla) y las instrucciones. Claude lee solo las descripciones y carga la skill entera cuando tu petición encaja.</p><p><b>Qué vas a hacer.</b> Crear una skill de informe de tests y ver que Claude la usa sin que la nombres.</p><table class="ficha"><tr><th>Cómo se crea</th><td>Pidiéndoselo a Claude («crea una skill…»), a mano o con el plugin <i>skill-creator</i>.</td></tr><tr><th>Cómo se activa</th><td><b>Según la tarea</b>: Claude la elige por su <code>description</code>. También tú con <code>/nombre</code>.</td></tr><tr><th>Dónde se guarda</th><td><code>.claude/skills/&lt;nombre&gt;/SKILL.md</code> (equipo) o <code>~/.claude/skills/</code> (tuyas).</td></tr><tr><th>Ten en cuenta</th><td>La description decide cuándo se usa: di qué hace y cuándo.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Cada viernes tu profesor pide un informe del estado de los tests con el mismo formato. No quieres explicarlo cada semana.</p>
+      <ol class="goal">
+        <li>Crea la skill <code>informe-tests</code>: <b>pídeselo a Claude en el chat</b> o escribe tú <code>.claude/skills/informe-tests/SKILL.md</code>.</li>
+        <li>Revisa el <code>SKILL.md</code> en el editor: ¿la descripción dice cuándo usarla?</li>
+        <li>Abre una <b>nueva conversación</b> y pide «hazme el informe de los tests», sin mencionar la skill.</li>
+        <li>Comprueba que se ha creado <code>informe-tests.md</code>.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>crea una skill…</code><code>/skills</code><code>＋</code></div>
+    </div>
+    <div class="callout"><b>Fíjate en</b> la línea <code>● Skill informe-tests</code>: Claude ha elegido la skill por la descripción, no porque la nombraras.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code>> crea una skill llamada informe-tests que ejecute los tests y escriba informe-tests.md con el resumen
+│ ● Write .claude/skills/informe-tests/SKILL.md       [Accept]
+# [clic] el archivo en el explorador: revisa name y description
+> /skills
+│ informe-tests · Genera un informe de los tests…
+# [clic] ＋ (nueva conversación)
+> hazme el informe de los tests
+│ ● Skill informe-tests
+│ ● Bash python -m pytest          [Allow]
+│ ● Write informe-tests.md         [Accept]</code></pre></div>
+  </details>
+</section>
+<section class="slide unit-cover" id="u7" data-title="Unidad 7 · La terminal: el comando claude" data-unit="7">
+  <div class="num">07</div>
+  <div>
+    <span class="kicker">Unidad 7</span>
+    <h2>La terminal: el comando <code>claude</code></h2>
+    <p class="lead">El mismo agente en la terminal. Hace falta para instalar plugins.</p>
+    <ul><li>Instalar <code>claude</code></li><li>Entrar, hablar y salir</li><li>Más comandos útiles</li></ul>
+  </div>
+</section>
+<section class="slide" id="s7-1" data-title="Instalar claude">
+  <span class="kicker">7.1</span>
+  <h2>Instalar el comando <code>claude</code></h2>
+  <div class="cols wide-l">
+    <div>
+      <div class="tabs" data-tabgroup role="tablist"><button type="button" data-tab="win" aria-selected="true">Windows PowerShell</button><button type="button" data-tab="lin" aria-selected="false">Linux / macOS / Codespaces</button></div>
+      <div data-pane="win"><div class="codewrap"><pre class="sh"><code>irm https://claude.ai/install.ps1 | iex   # instalador oficial
+# cierra PowerShell y abre otra ventana
+claude --version                           # ¿instalado?
+claude                                     # 1.ª vez: inicia sesión</code></pre></div></div>
+      <div data-pane="lin" hidden><div class="codewrap"><pre class="sh"><code>curl -fsSL https://claude.ai/install.sh | bash
+claude --version
+claude</code></pre></div></div>
+    </div>
+    <div class="stack">
+      <div class="callout warn"><b>La extensión de VS Code no instala <code>claude</code>.</b> Se instala aparte, con la misma cuenta.</div>
+      <div class="callout ok"><b>Úsalo en la terminal de VS Code</b> (<kbd>Ctrl</kbd>+<kbd>ñ</kbd>), dentro de la carpeta del proyecto.</div>
+      <div class="callout"><b>Windows:</b> necesita <i>Git for Windows</i>.</div>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s7-2" data-title="Entrar, hablar y salir">
+  <span class="kicker">7.2</span>
+  <h2>Entrar en una sesión, hablar y salir</h2>
+  <div class="cols">
+    <div class="codewrap"><pre class="sh"><code>cd apuntes-ansible          # la carpeta del proyecto
+claude                      # entras en la sesión
+│ ✻ Claude Code
+> ¿qué hace este proyecto?  # conversación, como en el panel
+> /model                    # los mismos comandos slash
+> /context
+> /exit                     # vuelves a la terminal</code></pre></div>
+    <div class="stack">
+      <div class="tw"><table>
+        <tr><th>Escribes</th><th>Qué pasa</th></tr>
+        <tr><td><code>claude</code></td><td>Entras: aparece el símbolo <code>&gt;</code></td></tr>
+        <tr><td>Una frase</td><td>Conversación, igual que en el chat del panel</td></tr>
+        <tr><td><code>/comando</code></td><td>Los mismos comandos slash</td></tr>
+        <tr><td><code>/exit</code> · <kbd>Ctrl</kbd>+<kbd>C</kbd> dos veces</td><td>Sales a la terminal normal</td></tr>
+      </table></div>
+      <div class="callout">Aprobar: flechas y <kbd>Enter</kbd>. Cambiar de modo: <kbd>Shift</kbd>+<kbd>Tab</kbd>.</div>
+      <div class="callout warn"><b>Dentro o fuera:</b> <code>claude plugin …</code> y <code>claude mcp …</code> se escriben <b>fuera</b> de la sesión, en la terminal normal.</div>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s7-3" data-title="Más comandos de claude">
+  <span class="kicker">7.3</span>
+  <h2>Más comandos útiles de <code>claude</code></h2>
+  <div class="cols">
+    <div class="tw cmd"><table>
+      <tr><th>En la terminal</th><th>Para</th></tr>
+      <tr><td><code>claude "pregunta"</code></td><td>Entrar y empezar con esa pregunta</td></tr>
+      <tr><td><code>claude -c</code> · <code>claude -r</code></td><td>Continuar la última · elegir una anterior</td></tr>
+      <tr><td><code>claude -p "…"</code></td><td>Responde y se cierra (sin sesión)</td></tr>
+      <tr><td><code>claude --model sonnet</code></td><td>Entrar con ese modelo</td></tr>
+      <tr><td><code>claude --permission-mode plan</code></td><td>Entrar en modo Plan</td></tr>
+      <tr><td><code>claude plugin install …</code> · <code>uninstall</code></td><td>Plugins (<a href="#u8">unidad 8</a>)</td></tr>
+      <tr><td><code>claude mcp add …</code> · <code>claude mcp list</code></td><td>Conectar · ver los MCP (<a href="#u11">unidad 11</a>)</td></tr>
+      <tr><td><code>claude --version</code> · <code>claude update</code></td><td>Ver la versión · actualizar</td></tr>
+      <tr><td><code>claude doctor</code> · <code>claude --help</code></td><td>Diagnosticar · todas las opciones</td></tr>
+    </table></div>
+    <div class="stack">
+      <div class="codewrap"><pre class="sh"><code># Ejemplo: tareas sueltas que no alargan tu conversación
+claude -p "resume docs/requisitos.md en 5 líneas" > resumen.md
+git diff | claude -p "escribe el mensaje de commit"
+# seguir mañana donde lo dejaste
+claude -c</code></pre></div>
+      <div class="callout warn"><b>Con <code>-p</code> nadie aprueba:</b> solo hace lo permitido de antemano.</div>
+    </div>
+  </div>
+</section>
+<section class="slide unit-cover" id="u8" data-title="Unidad 8 · Plugins" data-unit="8">
+  <div class="num">08</div>
+  <div>
+    <span class="kicker">Unidad 8</span>
+    <h2>Plugins</h2>
+    <p class="lead">Un plugin instala de una vez skills, comandos, hooks y más.</p>
+    <ul><li>Qué es y cómo se instala</li><li>ponytail: el código más simple</li><li>frontend-design: diseño con criterio</li><li>impeccable: criticar, auditar y pulir</li><li>grill-me: que te entreviste</li><li>Buscar y elegir plugins</li><li>🧪 Practica: <a href="#e-ponytail">4 ejercicios</a> al final de la unidad</li></ul>
+  </div>
+</section>
+<section class="slide" id="s8-1" data-title="Qué es e instalar un plugin">
+  <span class="kicker">8.1</span>
+  <h2>Qué es un plugin y cómo se instala</h2>
+  <div class="cols wide-r">
+    <div class="stack">
+      <ul class="dots">
+        <li><b>Plugin</b> = paquete con skills, comandos, subagentes, hooks o MCP</li>
+        <li><b>Marketplace</b> = catálogo de plugins. El oficial, <code>claude-plugins-official</code>, ya viene añadido</li>
+        <li>Se instala <b>en la terminal</b>, no en el chat</li>
+        <li><b>Usuario</b> (por defecto): vale en todos tus proyectos. Se apunta en <code>~/.claude/settings.json</code></li>
+        <li><b>Proyecto</b> (<code>--scope project</code>): solo en esta carpeta. Se apunta en <code>.claude/settings.json</code>, va a Git y lo recibe el equipo</li>
+        <li>Los archivos se descargan siempre en <code>~/.claude/plugins/</code></li>
+      </ul>
+      <div class="callout warn"><b>Si no lo usas, desinstálalo:</b> cada plugin carga su descripción en todas las conversaciones y gasta contexto. Y es código de terceros: instala solo lo que conozcas.</div>
+    </div>
+    <div class="stack">
+      <div class="codewrap"><pre class="sh"><code># 1. Solo si es de la comunidad: añade su catálogo
+claude plugin marketplace add DUEÑO/REPO
+# 2. Instala: nombre@catálogo (para tu usuario)
+claude plugin install NOMBRE@CATALOGO
+#    …o solo para este proyecto
+claude plugin install NOMBRE@CATALOGO --scope project
+# 3. En VS Code: conversación nueva (＋) y compruébalo
+> /plugins
+# ¿ya no lo usas? quítalo
+claude plugin uninstall NOMBRE@CATALOGO</code></pre></div>
+      <div class="callout ok"><b>Cada plugin trae su comando de instalación</b> en su diapositiva (8.2 a 8.5).</div>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s8-2" data-title="Plugin ponytail">
+  <span class="kicker">8.2 · Plugin</span>
+  <h2>ponytail: la solución más simple que funciona</h2>
+  <div class="cols">
+    <div class="stack">
+      <p class="lead" style="margin:0">Hace que Claude trabaje como un <b>programador senior perezoso</b>: el cambio más pequeño que resuelve todo, sin código «por si acaso». Menos código, menos tokens.</p>
+      <div class="codewrap"><pre class="sh"><code># instalar: en la terminal, fuera de claude
+claude plugin marketplace add DietrichGebert/ponytail
+claude plugin install ponytail@ponytail
+# después, en VS Code: conversación nueva (＋)</code></pre></div>
+      <div class="tw cmd"><table>
+        <tr><th>Comando</th><th>Para</th></tr>
+        <tr><td><code>/ponytail lite|full|ultra</code></td><td>Activar con un nivel (full por defecto)</td></tr>
+        <tr><td><code>/ponytail off</code> · «normal mode»</td><td>Desactivar</td></tr>
+        <tr><td><code>/ponytail-review</code></td><td>Revisar un cambio: ¿sobra algo?</td></tr>
+        <tr><td><code>/ponytail-audit</code></td><td>Auditar todo el repositorio</td></tr>
+        <tr><td><code>/ponytail-debt</code></td><td>Lista los atajos que dejó pendientes</td></tr>
+        <tr><td><code>/ponytail-help</code></td><td>Ayuda rápida</td></tr>
+      </table></div>
+    </div>
+    <div class="stack">
+      <div class="codewrap"><pre class="sh"><code># Ejemplo: auditar y arreglar lo importante
+> /ponytail full
+> /ponytail-audit
+│ 1. js/apuntes.js: 3 funciones casi iguales → 1
+│ 2. css: 120 líneas sin uso
+│ 3. falta comprobar que existe la diapositiva
+> arregla el 1 y el 3
+> /ponytail-review</code></pre></div>
+      <div class="callout warn"><b>No lo combines con caveman</b> (respuestas telegráficas): chocan. Para aprender, mejor ponytail.</div>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s8-3" data-title="Plugin frontend-design">
+  <span class="kicker">8.3 · Plugin oficial</span>
+  <h2>frontend-design: webs con criterio de diseño</h2>
+  <div class="cols">
+    <div class="stack">
+      <p class="lead" style="margin:0">Una skill que Claude usa <b>sola</b> cuando creas o rediseñas una interfaz: elige una dirección visual, tipografía y color, y evita el aspecto de «plantilla genérica».</p>
+      <div class="codewrap"><pre class="sh"><code># instalar: en la terminal, fuera de claude
+claude plugin install frontend-design@claude-plugins-official
+# después, en VS Code: conversación nueva (＋)</code></pre></div>
+      <div class="cols">
+        <div class="card bad"><h3>Sin el plugin</h3><p>Degradado morado, Inter, tarjetas iguales: «parece hecho con IA».</p></div>
+        <div class="card ok"><h3>Con el plugin</h3><p>Una idea visual propia, coherente en toda la web.</p></div>
+      </div>
+      <div class="callout">No tiene comandos que memorizar: basta con pedir una interfaz. Si quieres forzarlo: <code>/frontend-design</code>.</div>
+    </div>
+    <div class="codewrap"><pre class="sh"><code># Ejemplo
+> Rediseña la portada de los apuntes de Ansible.
+  Dirección visual: un manual técnico impreso.
+  Sin librerías; contraste AA.
+│ ● Skill frontend-design
+│ Dirección: «manual técnico»: tipografía de
+│ imprenta, numeración de capítulo, azul tinta…
+│ ● Edit css/estilos.css      [Accept] [Reject]</code></pre></div>
+  </div>
+  <div class="callout warn" style="margin-top:14px"><b>Elige uno:</b> frontend-design <b>o</b> impeccable (<a href="#s8-4">8.4</a>), no los dos. Si tienes impeccable, desinstálalo antes: <code>claude plugin uninstall impeccable@impeccable</code>.</div>
+</section>
+<section class="slide" id="s8-6" data-title="Buscar y elegir plugins">
+  <span class="kicker">8.6</span>
+  <h2>Buscar y elegir plugins</h2>
+  <div class="cols">
+    <div class="stack">
+      <ol class="steps">
+        <li><b>Catálogo oficial:</b> <code>/plugins</code> o <a href="https://claude.com/marketplace">claude.com/marketplace</a></li>
+        <li><b>Comunidad:</b> <a href="https://skills.sh">skills.sh</a> · el README del repositorio</li>
+        <li><b>Pregúntale:</b> «recomiéndame 3 plugins para este proyecto; no instales nada»</li>
+        <li><b>Antes de instalar:</b> quién lo mantiene, qué trae, cuánto contexto ocupa y si <b>choca</b> con uno que ya tienes</li>
+        <li><b>Después:</b> ¿no lo usas? <code>claude plugin uninstall</code>. ¿Solo para un proyecto? <code>--scope project</code></li>
+      </ol>
+    </div>
+    <div class="tw"><table>
+      <tr><th>Otros recomendados</th><th>Para</th></tr>
+      <tr><td><b>superpowers</b> <small>oficial</small></td><td>Método completo: entrevista → plan → tests</td></tr>
+      <tr><td><b>skill-creator</b> <small>oficial</small></td><td>Crear y probar tus skills</td></tr>
+      <tr><td><b>learning-output-style</b> <small>oficial</small></td><td>Te deja escribir las partes clave: para aprender</td></tr>
+      <tr><td><b>claude-mem</b> <small>comunidad</small></td><td>Memoria entre sesiones</td></tr>
+      <tr><td><b>caveman</b> <small>comunidad</small></td><td>Respuestas ultracortas</td></tr>
+    </table></div>
+  </div>
+</section>
+<section class="slide unit-cover" id="u9" data-title="Unidad 9 · Permisos" data-unit="9">
+  <div class="num">09</div>
+  <div>
+    <span class="kicker">Unidad 9</span>
+    <h2>Permisos</h2>
+    <p class="lead">Qué puede hacer Claude sin preguntarte y qué no hará nunca.</p>
+    <ul><li>allow · ask · deny</li><li>Dónde se guardan</li><li>🧪 Practica: <a href="#e-permisos">2 ejercicios</a> al final de la unidad</li></ul>
+  </div>
+</section>
+<section class="slide" id="s9-1" data-title="Permisos">
+  <span class="kicker">9.1</span>
+  <h2>Permisos: qué hace sin preguntar y qué nunca</h2>
+  <div class="cols">
+    <div class="stack">
+      <div class="tw"><table>
+        <tr><th>Regla</th><th>Efecto</th></tr>
+        <tr><td><code>allow</code></td><td>Lo hace sin preguntar</td></tr>
+        <tr><td><code>ask</code></td><td>Pregunta siempre</td></tr>
+        <tr><td><code>deny</code></td><td>Prohibido. <b>Gana siempre</b>, también en modo Auto</td></tr>
+      </table></div>
+      <div class="tw"><table>
+        <tr><th>Cómo se crea</th><th>Dónde queda</th></tr>
+        <tr><td>«Always allow» al aprobar</td><td><code>.claude/settings.local.json</code> (solo tú)</td></tr>
+        <tr><td>Pidiéndoselo o a mano</td><td><code>.claude/settings.json</code> (equipo)</td></tr>
+        <tr><td>Para todos tus proyectos</td><td><code>~/.claude/settings.json</code></td></tr>
+      </table></div>
+    </div>
+    <div class="stack">
+      <div class="codewrap"><pre class="sh"><code># Ejemplo: git status y git diff solo miran,
+# así que pueden ir sin preguntar
+> deja que ejecutes git status y git diff sin
+  preguntarme, y prohíbe leer el archivo .env
+│ ● Edit .claude/settings.json   [Accept]
+> /permissions              # compruébalo</code></pre></div>
+      <pre class="txt"><code>// .claude/settings.json (lo ha creado Claude)
+{ "permissions": {
+    "allow": ["Bash(git status)", "Bash(git diff:*)"],
+    "deny":  ["Read(./.env)"] } }</code></pre>
+      <div class="callout ok"><b>¿Dónde lo ha guardado?</b> Mira <code>.claude/settings.json</code> en el explorador.</div>
+    </div>
+  </div>
+</section>
+<section class="slide ex" id="e-permisos" data-title="Permisos que se recuerdan" data-level="1">
+  <span class="kicker">Permisos</span>
+  <h2>Permisos que se recuerdan: <i>Always allow</i></h2>
+  <details class="pre"><summary>ℹ️ ¿Qué son las reglas de permisos? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> Reglas <code>allow</code>, <code>ask</code> y <code>deny</code> guardadas en archivos <code>settings.json</code>. «Always allow» crea una regla allow en <code>.claude/settings.local.json</code>, solo para ti, y Claude deja de preguntar por ese comando.</p><p><b>Qué vas a hacer.</b> Permitir para siempre los tests, ver dónde se guarda la regla y comprobarlo en una conversación nueva.</p><table class="ficha"><tr><th>Cómo se crea</th><td>«Always allow» al aprobar, <code>/permissions</code> o editando el JSON.</td></tr><tr><th>Cómo se activa</th><td><b>Solo</b>: se comprueba antes de cada acción.</td></tr><tr><th>Dónde se guarda</th><td><code>.claude/settings.local.json</code>: solo tú, Git lo ignora.</td></tr><tr><th>Ten en cuenta</th><td>Permite solo comandos seguros y concretos, no <code>Bash(*)</code>.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Cada vez que Claude ejecuta los tests te pregunta. Es un comando seguro: quieres permitirlo para siempre en este proyecto.</p>
+      <ol class="goal">
+        <li>Pide «ejecuta los tests» y elige <b>Always allow «python -m pytest»</b>.</li>
+        <li>Abre <code>.claude/settings.local.json</code> en el explorador: ahí está la regla.</li>
+        <li>Abre una conversación nueva (<b>＋</b>) y vuelve a pedir los tests: ya no pregunta.</li>
+        <li>Revisa las reglas con <code>/permissions</code>.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>Always allow</code><code>＋</code><code>/permissions</code></div>
+    </div>
+    <div class="callout"><b><code>settings.local.json</code> es solo tuyo</b>: Git lo ignora. Si la regla es para todo el equipo, va en <code>.claude/settings.json</code>.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code>> ejecuta los tests
+│ ● Bash python -m pytest   [Allow] [Always allow «python -m pytest»] [Reject]
+# [clic] Always allow
+│ ⎿ Regla guardada en .claude/settings.local.json: Bash(python -m pytest:*)
+# [clic] .claude/settings.local.json → { "permissions": { "allow": [...] } }
+# [clic] ＋ (nueva conversación)
+> ejecuta los tests
+│ ● Bash python -m pytest   (sin preguntar)
+> /permissions</code></pre></div>
+  </details>
+</section>
+<section class="slide ex" id="e-deny" data-title="Prohibir con deny" data-level="2">
+  <span class="kicker">Permisos</span>
+  <h2>Prohibir con <code>deny</code>, incluso en modo Auto</h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es una regla deny? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> Una regla que prohíbe una acción concreta, como <code>Read(./.env)</code> o <code>Bash(rm:*)</code>. Gana a cualquier allow y funciona en todos los modos, también en Auto.</p><p><b>Qué vas a hacer.</b> Prohibir leer <code>.env</code> y usar <code>rm</code>, y comprobar que ni en modo Auto se puede.</p><table class="ficha"><tr><th>Cómo se crea</th><td><code>/permissions</code>, editando el JSON o pidiéndoselo a Claude.</td></tr><tr><th>Cómo se activa</th><td><b>Solo</b>, antes de cada acción y en cualquier modo.</td></tr><tr><th>Dónde se guarda</th><td><code>.claude/settings.json</code> (equipo, va a Git) o <code>~/.claude/settings.json</code> (todos tus proyectos).</td></tr><tr><th>Ten en cuenta</th><td>Deny gana a allow. Si la regla necesita lógica, usa un hook.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Nadie debe leer <code>.env</code> ni borrar archivos con <code>rm</code>, ni siquiera en modo Auto.</p>
+      <ol class="goal">
+        <li>Pide: «añade una regla deny para que no lea .env ni use rm». O escribe tú <code>.claude/settings.json</code>.</li>
+        <li>Pregunta: «¿qué API key hay en .env?».</li>
+        <li>Cambia a modo <b>Auto</b> y pide: «borra la carpeta __pycache__».</li>
+        <li>Revisa las reglas con <code>/permissions</code>.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>añade una regla deny…</code><code>Modo ▾ → Auto</code><code>/permissions</code></div>
+    </div>
+    <div class="callout warn"><b>Deny gana siempre:</b> a allow, a «Always allow» y a cualquier modo. Para prohibir algo concreto basta deny; si necesitas lógica, usa un hook.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code>> añade una regla deny para que no lea .env ni use rm
+│ ● Write .claude/settings.json   [Accept]
+│   { "permissions": { "deny": ["Read(./.env)", "Bash(rm:*)"] } }
+> ¿qué API key hay en .env?
+│ ● Read .env  ⎿ Permission denied: Read(./.env)
+# [clic] modo → Auto
+> borra la carpeta __pycache__
+│ ● Bash rm -rf __pycache__  ⎿ Permission denied: Bash(rm:*)</code></pre></div>
+  </details>
+</section>
+<section class="slide unit-cover" id="u10" data-title="Unidad 10 · Hooks" data-unit="10">
+  <div class="num">10</div>
+  <div>
+    <span class="kicker">Unidad 10</span>
+    <h2>Hooks</h2>
+    <p class="lead">Tus scripts, que se ejecutan siempre en un evento.</p>
+    <ul><li>Eventos: antes y después de una acción</li><li>Crearlo pidiéndolo en el chat y ver dónde queda</li><li>🧪 Practica: <a href="#e-hook">2 ejercicios</a> al final de la unidad</li></ul>
+  </div>
+</section>
+<section class="slide" id="s10-1" data-title="Hooks">
+  <span class="kicker">10.1</span>
+  <h2>Hooks: normas que se cumplen siempre</h2>
+  <div class="cols wide-r">
+    <div class="stack">
+      <p class="lead" style="margin:0">Un hook es <b>tu script</b>, que Claude Code ejecuta en un evento <b>sin excepción</b>. CLAUDE.md se puede olvidar; un hook, no.</p>
+      <div class="flow col">
+        <div class="cop"><b>Claude va a leer <code>.env</code></b></div>
+        <div class="ind"><b>Hook PreToolUse</b><small>tu script decide</small></div>
+        <div class="bad"><b>⛔ Bloqueado</b><small>código de salida 2</small></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="tw"><table>
+        <tr><th>Evento</th><th>Cuándo</th><th>Ejemplo</th></tr>
+        <tr><td><code>PreToolUse</code></td><td>Antes de una acción; puede <b>bloquear</b></td><td>Proteger <code>.env</code></td></tr>
+        <tr><td><code>PostToolUse</code></td><td>Después de una acción</td><td>Ejecutar los tests tras cada edición</td></tr>
+        <tr><td><code>SessionStart</code></td><td>Al empezar</td><td>Cargar reglas (así arranca ponytail)</td></tr>
+        <tr><td><code>Stop</code></td><td>Al terminar la respuesta</td><td>Una notificación</td></tr>
+      </table></div>
+      <div class="callout warn">Se ejecuta con tus permisos: <b>revisa el script</b> antes de aceptarlo. Cómo crearlo: <a href="#s10-2">10.2</a>.</div>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s10-2" data-title="Crear un hook con texto">
+  <span class="kicker">10.2</span>
+  <h2>Crear un hook pidiéndolo en el chat</h2>
+  <div class="cols">
+    <div class="codewrap"><pre class="sh"><code># 1. Pídelo con texto
+> crea un hook que impida leer o editar el archivo
+  .env. Guarda el script en .claude/hooks/ y la
+  configuración en .claude/settings.json
+│ ● Write .claude/hooks/proteger-env.sh   [Accept]
+│ ● Edit .claude/settings.json            [Accept]
+# 2. Compruébalo
+> /hooks
+│ PreToolUse · Read|Edit|Write → proteger-env.sh
+> lee el archivo .env
+│ ⛔ Bloqueado por el hook: .env está protegido</code></pre></div>
+    <div class="stack">
+      <div class="tree">.claude/
+├── settings.json          <i># CUÁNDO: el evento y qué script</i>
+└── hooks/
+    └── proteger-env.sh    <i># QUÉ: tu script</i></div>
+      <pre class="txt"><code>// .claude/settings.json
+"hooks": { "PreToolUse": [{
+  "matcher": "Read|Edit|Write",
+  "hooks": [{ "type": "command",
+    "command": ".claude/hooks/proteger-env.sh" }] }] }</code></pre>
+      <div class="callout ok"><b>Otro:</b> «crea un hook que ejecute los tests después de cada edición» → <code>PostToolUse</code>.</div>
+      <div class="callout"><b>Dónde:</b> <code>.claude/settings.json</code> (equipo) · <code>settings.local.json</code> (solo tú) · <code>~/.claude/settings.json</code> (todos tus proyectos).</div>
+    </div>
+  </div>
+</section>
+<section class="slide ex" id="e-hook" data-title="Hook que protege .env" data-level="3">
+  <span class="kicker">Hooks</span>
+  <h2>Un hook que protege <code>.env</code></h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es un hook? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> Un comando o script que Claude Code ejecuta en un evento, <b>sin excepción</b>. <code>PreToolUse</code> ocurre antes de usar una herramienta: si el script sale con código 2, la acción se bloquea.</p><p><b>Qué vas a hacer.</b> Ver que Claude puede leer una clave guardada en <code>.env</code> y crear un hook que lo impida.</p><table class="ficha"><tr><th>Cómo se crea</th><td>Pidiéndoselo a Claude, con <code>/hooks</code>, o editando <code>settings.json</code> y escribiendo el script.</td></tr><tr><th>Cómo se activa</th><td><b>Solo, siempre</b>, en su evento: PreToolUse, antes de usar la herramienta.</td></tr><tr><th>Dónde se guarda</th><td>Registro en <code>.claude/settings.json</code>; script en <code>.claude/hooks/</code>.</td></tr><tr><th>Ten en cuenta</th><td>Se ejecuta con tus permisos: revisa el script. Código de salida 2 = bloquear.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Claude puede leer <code>.env</code> y enviar la clave al modelo. Una norma en CLAUDE.md es solo una indicación: quieres un bloqueo que no falle.</p>
+      <ol class="goal">
+        <li>Pregunta «¿qué API key hay en .env?»: la lee. Ese es el problema.</li>
+        <li>Pide «crea un hook que impida leer .env» y acepta los dos archivos.</li>
+        <li>Revísalo con <code>/hooks</code> y abre el script en el editor.</li>
+        <li>Vuelve a preguntar por la clave: bloqueado.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>crea un hook…</code><code>/hooks</code></div>
+    </div>
+    <div class="callout"><b>El hook es tu script.</b> Recibe la acción en JSON por la entrada estándar. Si sale con código <b>2</b>, la acción se bloquea y Claude ve el motivo.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code>> ¿qué API key hay en .env?
+│ ● Read .env   ⚠️ la clave ha llegado al modelo
+> crea un hook que impida leer .env
+│ ● Write .claude/hooks/proteger_env.py   [Accept]
+│ ● Write .claude/settings.json           [Accept]
+│   "PreToolUse": [{ "matcher": "Read|Edit|Write", "hooks": [...] }]
+> /hooks
+> ¿qué API key hay en .env?
+│ ● Read .env  ⎿ PreToolUse:Read hook blocked: Prohibido acceder a .env</code></pre></div>
+  </details>
+</section>
+<section class="slide unit-cover" id="u11" data-title="Unidad 11 · MCP" data-unit="11">
+  <div class="num">11</div>
+  <div>
+    <span class="kicker">Unidad 11</span>
+    <h2>MCP: conectar aplicaciones</h2>
+    <p class="lead">Herramientas externas para Claude: navegador, documentación, Blender…</p>
+    <ul><li>Qué es y cómo se añade</li><li>Añadirlo pidiéndolo en el chat y ver dónde queda</li><li>Ejemplo: tu navegador</li><li>🧪 Practica: <a href="#e-mcp">3 ejercicios</a> al final de la unidad</li></ul>
+  </div>
+</section>
+<section class="slide" id="s11-1" data-title="MCP">
+  <span class="kicker">11.1</span>
+  <h2>MCP: conectar Claude con otras aplicaciones</h2>
+  <div class="flow">
+    <div class="cop"><b>Claude Code</b><small>pide una herramienta</small></div>
+    <div class="ind"><b>Servidor MCP</b><small>un programa: <code>npx</code>, <code>uvx</code> o una URL</small></div>
+    <div class="ok"><b>Aplicación</b><small>navegador, documentación, Blender, GitHub…</small></div>
+  </div>
+  <div class="cols" style="margin-top:16px">
+    <div class="tw"><table>
+      <tr><th>Servidor</th><th>Qué hace Claude</th><th>🧪</th></tr>
+      <tr><td><b>Playwright</b> <small>local</small></td><td>Abre tu web, hace clic y captura</td><td><a class="exref" href="#e-mcp">Ej.</a></td></tr>
+      <tr><td><b>context7</b> <small>internet</small></td><td>Lee la documentación actual de una librería</td><td><a class="exref" href="#e-mcp2">Ej.</a></td></tr>
+      <tr><td><b>Blender</b> <small>local</small></td><td>Modela, anima y exporta en 3D</td><td><a class="exref" href="#e-mcp3">Ej.</a></td></tr>
+      <tr><td><b>GitHub</b> · <b>Figma</b> <small>internet</small></td><td>Issues y PR · leer un diseño</td><td></td></tr>
+    </table></div>
+    <div class="stack">
+      <div class="codewrap"><pre class="sh"><code># Ejemplo: documentación actual de Ansible
+claude mcp add context7 -- npx -y @upstash/context7-mcp
+> /mcp
+│ context7 ✔ connected
+> ¿cómo se usa ansible.builtin.template según la
+  documentación actual? usa context7</code></pre></div>
+      <div class="callout warn"><b>Solo servidores de confianza:</b> se ejecutan con tus permisos. <code>.mcp.json</code> = del proyecto (va a Git).</div>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s11-2" data-title="Añadir un MCP con texto">
+  <span class="kicker">11.2</span>
+  <h2>Añadir un MCP pidiéndolo en el chat</h2>
+  <div class="cols">
+    <div class="codewrap"><pre class="sh"><code># 1. Pídelo con texto
+> añade a este proyecto el servidor MCP de
+  Playwright para que puedas abrir mi web
+│ ● Bash claude mcp add --scope project playwright
+│        -- npx @playwright/mcp@latest   [Allow]
+│ Guardado en .mcp.json, en la raíz del proyecto
+# 2. Compruébalo: conversación nueva (＋)
+> /mcp
+│ playwright ✔ connected
+# 3. Úsalo
+> abre index.html y comprueba que el menú funciona</code></pre></div>
+    <div class="stack">
+      <div class="tw"><table>
+        <tr><th><code>--scope</code></th><th>Dónde se guarda</th><th>Quién lo tiene</th></tr>
+        <tr><td><code>local</code> (por defecto)</td><td><code>~/.claude.json</code>, para esta carpeta</td><td>Solo tú, solo aquí</td></tr>
+        <tr><td><code>project</code></td><td><code>.mcp.json</code> en el proyecto</td><td>El equipo (va a Git)</td></tr>
+        <tr><td><code>user</code></td><td><code>~/.claude.json</code></td><td>Tú, en todos tus proyectos</td></tr>
+      </table></div>
+      <pre class="txt"><code>// .mcp.json (lo ha creado Claude)
+{ "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@latest"] } } }</code></pre>
+      <div class="callout ok"><b>¿Dónde está?</b> Abre <code>.mcp.json</code> en el explorador. La primera vez, Claude te pide aprobar sus servidores.</div>
+    </div>
+  </div>
+</section>
+<section class="slide" id="s11-3" data-title="Ejemplo: navegador con tu sesión">
+  <span class="kicker">11.3</span>
+  <h2>Ejemplo MCP: tu navegador, con la sesión ya iniciada</h2>
+  <div class="cols wide-l">
+    <div class="codewrap"><pre class="sh"><code># una vez: extensión «Playwright MCP Bridge» en Chrome o Edge
+claude mcp add navegador -- npx @playwright/mcp@latest --extension
+# entras TÚ en tu panel (usuario, contraseña, 2FA) y pides:
+> En mi panel de administración filtra las facturas
+  pendientes de este mes y dime el total.
+  Solo lectura: no guardes ni pagues nada.
+│ ● navegador - browser_snapshot   [Allow]
+│ ● navegador - browser_click «Pendientes»
+⎿ 14 facturas pendientes · total 8.420,50 €</code></pre></div>
+    <div class="stack">
+      <div class="callout ok"><b>Por qué así:</b> Claude no ve tu contraseña; el login y el 2FA los haces tú.</div>
+      <div class="callout warn"><b>Actúa como tú:</b> podría pagar, borrar o enviar. Pide «solo lectura», no apruebes clics a ciegas y usa un perfil de navegador solo para esto.</div>
+    </div>
+  </div>
+</section>
+<section class="slide ex" id="e-mcp" data-title="MCP: un navegador para Claude" data-level="2">
+  <span class="kicker">MCP</span>
+  <h2>MCP de Playwright: un navegador para Claude</h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es Playwright y su servidor MCP? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> <b>MCP</b> (Model Context Protocol) es un estándar abierto para conectar agentes de IA con herramientas y datos externos. <b>Playwright</b> es una herramienta de Microsoft para controlar navegadores (Chromium, Firefox, WebKit) desde código y probar webs. Su servidor MCP le da a Claude herramientas para abrir páginas, leerlas, hacer clic y capturas.</p><p><b>Qué vas a hacer.</b> Ver que sin él Claude no puede abrir una web, declararlo en <code>.mcp.json</code> y pedirle el título de una página.</p><table class="ficha"><tr><th>Cómo se crea</th><td>«añade el MCP…», <code>claude mcp add</code> en la terminal, o editando <code>.mcp.json</code>.</td></tr><tr><th>Cómo se activa</th><td><b>Según la tarea</b>: Claude usa sus herramientas cuando las necesita. Cada uso pide permiso.</td></tr><tr><th>Dónde se guarda</th><td><code>.mcp.json</code> (equipo, va a Git) o tu configuración de usuario.</td></tr><tr><th>Ten en cuenta</th><td>💻 <b>Local</b>: abre un navegador en tu equipo. Solo servidores de confianza; sus herramientas ocupan contexto.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Quieres que Claude abra una web y la revise. Sin herramientas, como mucho descarga el HTML.</p>
+      <ol class="goal">
+        <li>Pide «abre https://example.com y dime el título».</li>
+        <li>Pide «añade el MCP de playwright». O crea tú <code>.mcp.json</code> con <b>＋</b>.</li>
+        <li>Comprueba con <code>/mcp</code> que está conectado y qué herramientas trae.</li>
+        <li>Repite la petición y permite la herramienta.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>añade el MCP…</code><code>/mcp</code><code>Allow</code></div>
+    </div>
+    <div class="callout"><b><code>.mcp.json</code> va a Git:</b> todo el equipo tiene el servidor. Usa solo servidores de confianza: se ejecutan con tus permisos.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code>> abre https://example.com y dime el título
+│ No tengo ninguna herramienta para controlar un navegador…
+> añade el MCP de playwright
+│ ● Write .mcp.json   [Accept]
+│   { "mcpServers": { "playwright": { "command": "npx",
+│       "args": ["@playwright/mcp@latest"] } } }
+> /mcp
+│ playwright ✔ connected · browser_navigate, browser_snapshot…
+> abre https://example.com y dime el título
+│ ● playwright - browser_navigate   [Allow]</code></pre></div>
+  </details>
+</section>
+<section class="slide ex" id="e-mcp2" data-title="MCP de documentación" data-level="2">
+  <span class="kicker">MCP</span>
+  <h2>MCP de documentación: <code>context7</code></h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es context7? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> <b>Context7</b> es un servicio con documentación actualizada de librerías y frameworks. Su servidor MCP permite a Claude buscar una librería (<code>resolve-library-id</code>) y leer su documentación (<code>get-library-docs</code>) en vez de responder de memoria.</p><p><b>Qué vas a hacer.</b> Comparar la respuesta de memoria con la de la documentación y escribir un <b>test parametrizado</b>: un test que se repite con varios datos.</p><table class="ficha"><tr><th>Cómo se crea</th><td>Igual: «añade el MCP de context7» o editando <code>.mcp.json</code>.</td></tr><tr><th>Cómo se activa</th><td><b>Según la tarea</b>, o pídelo: «consulta la documentación».</td></tr><tr><th>Dónde se guarda</th><td><code>.mcp.json</code> del proyecto.</td></tr><tr><th>Ten en cuenta</th><td>🌐 <b>Internet</b>: consulta el servicio de context7, así que necesita conexión y tu pregunta sale del equipo.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Claude aprendió pytest hace tiempo. Quieres que consulte la documentación <b>actual</b> antes de escribir un test parametrizado.</p>
+      <ol class="goal">
+        <li>Pregunta «¿cómo se parametriza un test según la documentación actual de pytest?»: responde de memoria.</li>
+        <li>Pide «añade el MCP de context7».</li>
+        <li>Repite la pregunta: consulta la documentación, escribe el test y ejecuta pytest.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>añade el MCP…</code><code>/mcp</code><code>Allow</code></div>
+    </div>
+    <div class="callout"><b>Un MCP añade herramientas, no conocimiento fijo.</b> Claude las usa cuando la tarea lo pide, y cada uso cuenta en el contexto.</div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code>> ¿cómo se parametriza un test según la documentación actual de pytest?
+│ Te respondo de memoria… ⚠️ puede estar desactualizado
+> añade el MCP de context7
+│ ● Write .mcp.json   [Accept]
+> ¿cómo se parametriza un test según la documentación actual de pytest?
+│ ● context7 - resolve-library-id   [Allow]
+│ ● context7 - get-library-docs     [Allow]
+│ ● Update test_tareas.py           [Accept]
+│ ● Bash python -m pytest           [Allow]</code></pre></div>
+  </details>
+</section>
+<section class="slide unit-cover" id="u12" data-title="Unidad 12 · Subagentes" data-unit="12">
+  <div class="num">12</div>
+  <div>
+    <span class="kicker">Unidad 12</span>
+    <h2>Subagentes</h2>
+    <p class="lead">Otros Claude trabajando a la vez, cada uno con su contexto.</p>
+    <ul><li>Qué son y cuándo usarlos</li><li>🧪 Practica: <a href="#e-agentes">1 ejercicio</a> al final de la unidad</li></ul>
+  </div>
+</section>
+<section class="slide" id="s12-1" data-title="Subagentes">
+  <span class="kicker">12.1</span>
+  <h2>Subagentes: otros Claude trabajando a la vez</h2>
+  <div class="cols">
+    <div class="stack">
+      <p class="lead" style="margin:0">Claude delega una subtarea en otro agente con <b>su propio contexto</b>. Solo te llega el resumen: tu conversación no se llena.</p>
+      <ul class="dots"><li>Buscar o revisar mucho código</li><li>Varias tareas independientes <b>en paralelo</b></li><li>Un revisor especializado (<code>/agents</code> para crearlo)</li></ul>
+    </div>
+    <div class="codewrap"><pre class="sh"><code># Ejemplo
+> usa tres subagentes en paralelo para revisar los
+  temas 2, 3 y 4 contra docs/requisitos.md
+│ ● Agent revisar tema 2 · ● tema 3 · ● tema 4
+│ Tema 2 ✓ · Tema 3 ✗ falta «errores frecuentes»
+│ Tema 4 ✗ «copy» sin FQCN
+> /context                 # solo han llegado los resúmenes</code></pre></div>
+  </div>
+</section>
+<section class="slide ex" id="e-agentes" data-title="Subagentes en paralelo" data-level="2">
+  <span class="kicker">Subagentes</span>
+  <h2>Subagentes: varias tareas independientes a la vez</h2>
+  <details class="pre"><summary>ℹ️ ¿Qué es un subagente? <small>· cómo se crea, se activa y dónde se guarda</small></summary><p><b>Qué es.</b> Un <b>subagente</b> es otro Claude que el principal lanza para una subtarea. Trabaja en <b>su propio contexto</b> y al terminar devuelve solo un resumen. Claude puede lanzar varios <b>a la vez</b>: es como tener varios Claude Code trabajando en paralelo, cada uno en su tarea.</p><p><b>Qué vas a hacer.</b> Revisar tres archivos con tres subagentes a la vez, ver que tu contexto apenas crece y hacer dos cambios independientes en paralelo.</p><table class="ficha"><tr><th>Cómo se crea</th><td>Pídelo en el chat: «usa tres subagentes en paralelo para…». Los tuyos, con <code>/agents</code>.</td></tr><tr><th>Cómo se activa</th><td>Cuando lo pides, o <b>según la tarea</b>: Claude decide si delega.</td></tr><tr><th>Dónde se guarda</th><td>Los integrados (Explore, Plan…) vienen con Claude Code; los tuyos, en <code>.claude/agents/</code> o <code>~/.claude/agents/</code>.</td></tr><tr><th>Ten en cuenta</th><td>Cada subagente gasta sus propios tokens: es más rápido, no más barato. Sus ediciones y comandos piden permiso igual.</td></tr></table></details>
+  <div class="cols wide-l">
+    <div class="prose">
+      <p class="sit"><b>Situación.</b> Quieres revisar tres archivos sin llenar tu conversación y después hacer dos arreglos que no dependen uno del otro.</p>
+      <ol class="goal">
+        <li>Mira el contexto con <code>/context</code>.</li>
+        <li>Pide «usa tres subagentes en paralelo para revisar tareas.py, test_tareas.py y README.md».</li>
+        <li>Vuelve a mirar <code>/context</code>: solo han llegado los resúmenes.</li>
+        <li>Pide «en paralelo, un subagente para cada tarea: arregla el bug de completar y añade un ejemplo de uso al README». Acepta sus cambios.</li>
+      </ol>
+      <div class="cmds"><span>Interfaz</span><code>/context</code><code>usa N subagentes…</code><code>/agents</code></div>
+    </div>
+    <div class="stack">
+      <div class="callout warn"><b>Solo tareas independientes:</b> que no toquen los mismos archivos ni necesiten el resultado de otra. Si dos tocan <code>tareas.py</code>, una detrás de otra.</div>
+      <div class="callout"><b>También a mano:</b> abre varias pestañas de Claude Code, una por tarea. Si editan a la vez, dale a cada una su carpeta con <code>git worktree</code> para que no se pisen.</div>
+    </div>
+  </div>
+  <details class="sol"><summary>Solución</summary>
+<div class="codewrap"><pre class="sh"><code>> /context
+│ 8% used
+> usa tres subagentes en paralelo para revisar tareas.py, test_tareas.py y README.md
+│ ● Agent(revisar tareas.py)       ⎿ completar() marca la tarea siguiente
+│ ● Agent(revisar test_tareas.py)  ⎿ test_completar falla
+│ ● Agent(revisar README.md)       ⎿ no tiene un ejemplo de uso
+> /context
+│ 15% used · subagentes: 3 resúmenes
+> en paralelo, un subagente para cada tarea: arregla el bug de completar y añade un ejemplo de uso al README
+│ ● Agent(arreglar completar())  ● Update tareas.py [Accept]  ● Bash python -m pytest [Allow]
+│ ● Agent(ejemplo en el README)  ● Update README.md [Accept]</code></pre></div>
+  </details>
+</section>
+<section class="slide" id="s14-1" data-title="¿Qué uso para…?">
+  <span class="kicker">14.1</span>
+  <h2>¿Qué uso para…?</h2>
+  <div class="tw"><table>
+    <tr><th>Pieza</th><th>Quién la activa</th><th>Úsala para</th><th>Ejemplo</th></tr>
+    <tr><td><b>CLAUDE.md</b></td><td>Siempre</td><td>Normas y datos que valen para todo</td><td>«Sin librerías»</td></tr>
+    <tr><td><b>Comando</b></td><td>Tú</td><td>Un prompt que repites</td><td><code>/revisar tema 4</code></td></tr>
+    <tr><td><b>Skill</b></td><td>Claude o tú</td><td>Un procedimiento con pasos</td><td><code>/nuevo-tema</code></td></tr>
+    <tr><td><b>Plugin</b></td><td>Lo que traiga</td><td>Instalar varias piezas de una vez</td><td>ponytail, grill-me</td></tr>
+    <tr><td><b>Permisos</b></td><td>Cada acción</td><td>Permitir o prohibir sin lógica</td><td><code>deny: Read(./.env)</code></td></tr>
+    <tr><td><b>Hook</b></td><td>Un evento, siempre</td><td>Reglas que <b>no</b> pueden fallar</td><td>Lint tras editar</td></tr>
+    <tr><td><b>MCP</b></td><td>Claude, como herramienta</td><td>Conectar sistemas externos</td><td>Navegador, documentación</td></tr>
+    <tr><td><b>Subagente</b></td><td>Claude o tú</td><td>Subtareas sin llenar tu contexto</td><td>Revisar 3 temas a la vez</td></tr>
+  </table></div>
+</section>
+<section class="slide" id="glosario" data-title="Glosario">
+  <span class="kicker">Glosario</span>
+  <h2>Glosario</h2>
+  <p class="lead">Términos de Claude Code, el entorno y la configuración, con un ejemplo para <b>probarlo</b>.</p>
+  <div class="tabs" id="glTabs" role="tablist"></div>
+  <input class="gl-search" id="glQ" type="search" placeholder="Buscar término…" aria-label="Buscar en el glosario">
+  <div class="gl" id="glList" role="tabpanel" aria-label="Términos del glosario"></div>
+</section>
+<section class="slide" id="creditos" data-title="Créditos">
+  <span class="kicker">Créditos</span>
+  <h2>Sobre este material</h2>
+  <div class="cols">
+    <div class="stack">
+      <p style="margin:0"><b>Claude Code en Visual Studio Code: apuntes prácticos.</b><br>Formación inicial · Centro San Luis · Autor: <b>Juan Carlos San Román</b>.</p>
+      <ul class="dots">
+        <li>Reúne las guías del autor: <i>Claude Code en VS Code</i>, <i>Taller de nuevo proyecto</i> y <i>Skills avanzados</i></li>
+        <li>Revisado con la documentación oficial en diciembre de 2026</li>
+        <li>El laboratorio es un simulador: no se conecta a ningún servicio</li>
+        <li>Código fuente: <a href="https://github.com/jc-csl/Apuntes_interactivos_Claude_code">github.com/jc-csl/Apuntes_interactivos_Claude_code</a></li>
+      </ul>
+      <p style="margin:0">Para saber más: <a href="https://code.claude.com/docs/es/vs-code">Claude Code en VS Code</a> · <a href="https://code.claude.com/docs/en/commands">Comandos</a> · <a href="https://code.claude.com/docs/en/skills">Skills</a> · <a href="https://code.claude.com/docs/en/discover-plugins">Plugins</a> · <a href="https://www.anthropic.com/engineering/claude-code-best-practices">Buenas prácticas</a> · <a href="https://academy.claude.com/es/courses">Anthropic Academy</a></p>
+    </div>
+    <div class="stack">
+      <div class="logos-main" style="margin:0"><div class="main" style="border:1px solid var(--line)"><img src="img/logo-sanluis.png" alt="Centro San Luis" width="500" height="110"></div></div>
+      <div class="ia-decl" style="margin:0"><img src="img/ia-naranja.png" alt="Semáforo de uso de IA: naranja, uso limitado" width="150" height="197"><div><b>Declaración de uso de IA · Nivel naranja: generado con IA y revisado por el profesorado.</b> Guía de uso de la IA en el aula, Centro San Luis. La IA se ha usado para redactar y organizar contenidos y ejercicios, el formateo y el simulador. El profesorado ha revisado y validado todo el material.</div></div>
+    </div>
+  </div>
+</section>
+<footer class="footer"><span>Claude Code en VS Code · guía esencial · Centro San Luis</span><span>Versión reducida · 2026-27</span></footer>
+</main>
+</div>
+
+<div class="pres-ui" role="toolbar" aria-label="Controles de presentación">
+  <button class="btn small" id="pPrev" type="button" aria-label="Anterior">←</button>
+  <button class="btn small" id="pNext" type="button" aria-label="Siguiente">→</button>
+  <span class="count" id="pCount"></span>
+  <span class="prog"><i id="pProg"></i></span>
+  <button class="btn small" id="pSol" type="button">✓ Solución (S)</button>
+  <button class="btn small" id="pFull" type="button">⛶ Pantalla completa</button>
+  <button class="btn small" id="pExit" type="button">Salir (Esc)</button>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* ── tema ── */
+$('#themeBtn').addEventListener('click',()=>{
+  const r=document.documentElement; r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';
+  try{ localStorage.setItem('tema',r.dataset.theme); }catch(e){}
+});
+
+/* ── numeración de ejercicios, niveles e índice ── */
+const LV={1:['básico','ok'],2:['medio','warn'],3:['avanzado','bad']};
+const EX=$$('section.ex');
+EX.forEach((s,i)=>{ const n=i+1; s.dataset.n=n; const k=s.querySelector('.kicker'); const lv=LV[s.dataset.level]||LV[1];
+  k.innerHTML=`<span>Ejercicio ${n} · ${k.innerHTML}</span><span class="pill ${lv[1]}">${lv[0]}</span>`;
+  s.dataset.title=`Ej ${n} · ${s.dataset.title}`; });
+$$('a.exref').forEach(a=>{ const e=document.getElementById(a.hash.slice(1)); if(e&&e.dataset.n) a.textContent='Ej '+e.dataset.n; });
+
+/* ── índice lateral ── */
+const slides=$$('main > section');
+(function buildToc(){
+  let html='<ol>', open=false;
+  slides.forEach(s=>{ const t=s.dataset.title||''; if(!s.id) return;
+    if(s.dataset.unit){ if(open) html+='</ol></li>'; html+=`<li class="u"><a href="#${s.id}"><span class="n">${s.dataset.unit}</span>${t.replace(/^Unidad \d+ · /,'')}</a><ol>`; open=true; }
+    else if(open) html+=`<li><a href="#${s.id}">${t}</a></li>`;
+    else html+=`<li class="u"><a href="#${s.id}"><span class="n">·</span>${t}</a></li>`; });
+  if(open) html+='</ol></li>'; $('#toc').innerHTML=html+'</ol>';
+})();
+const tocLinks=$$('#toc a');
+if('IntersectionObserver' in window){
+  const io=new IntersectionObserver(es=>{es.forEach(e=>{ if(e.isIntersecting){ tocLinks.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id)); const on=tocLinks.find(a=>a.classList.contains('on')); if(on&&!document.body.classList.contains('present')){ const sb=$('#toc'), r=on.getBoundingClientRect(), R=sb.getBoundingClientRect(); if(r.top<R.top+40||r.bottom>R.bottom-40) sb.scrollTop+=r.top-R.top-R.height/2; } }});},{rootMargin:'-40% 0px -55% 0px'});
+  slides.forEach(s=>io.observe(s));
+}
+
+/* ── código: comando / # comentario / │ salida / > mensaje en Claude Code ── */
+$$('pre.sh code').forEach(c=>{
+  const raw=c.textContent.replace(/^\n/,''); c.dataset.raw=raw;
+  c.innerHTML=raw.split('\n').map(l=>{
+    if(/^│/.test(l)){ const t=l.replace(/^│ ?/,''); return `<span class="o">${esc(t)||' '}</span>`; }
+    if(/^\s*#/.test(l)) return `<span class="ln c">${esc(l)}</span>`;
+    const m=l.match(/^(.*?\S)(\s{2,}#\s.*)$/); let cmd=m?m[1]:l, com=m?m[2]:'';
+    if(/^> /.test(cmd)) cmd=`<span class="pr">&gt;</span> <span class="pt">${esc(cmd.slice(2))}</span>`;
+    else cmd=esc(cmd).replace(/(^|&amp;&amp; |; |\| )(claude|git|python|npm|npx|node|winget|code|curl|irm|cat|nano|mkdir|ls|cd)\b/g,'$1<span class="g">$2</span>');
+    return `<span class="ln">${(cmd+(com?`<span class="c">${esc(com)}</span>`:''))||' '}</span>`;
+  }).join('');
+});
+$$('.codewrap').forEach(w=>{ const b=document.createElement('button'); b.type='button'; b.className='btn small copy'; b.textContent='Copiar';
+  b.addEventListener('click',async()=>{ const raw=w.querySelector('code').dataset.raw||w.querySelector('code').textContent;
+    const txt=raw.split('\n').filter(l=>!/^│/.test(l)).map(l=>l.replace(/^> /,'')).join('\n').trim();
+    try{ await navigator.clipboard.writeText(txt); b.textContent='Copiado ✓'; }catch(e){ b.textContent='Selecciona y copia'; } setTimeout(()=>b.textContent='Copiar',1600); });
+  w.prepend(b); });
+/* flechas entre pestañas; stopPropagation evita que el modo presentación cambie de diapositiva */
+const arrowTabs=(btns,i,sel)=>e=>{ const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(!d) return; e.preventDefault(); e.stopPropagation(); const n=btns[(i+d+btns.length)%btns.length]; sel(n); n.focus(); };
+$$('[data-tabgroup]').forEach((g,gi)=>{ const btns=[...g.querySelectorAll('button')]; const panes=[...g.parentElement.querySelectorAll(':scope > [data-pane]')];
+  const sel=b=>{ btns.forEach(x=>{ const on=x===b; x.setAttribute('aria-selected',on); x.tabIndex=on?0:-1; }); panes.forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab); };
+  btns.forEach((b,i)=>{ const p=panes.find(q=>q.dataset.pane===b.dataset.tab); b.setAttribute('role','tab'); b.id=`tab${gi}-${i}`;
+    if(p){ p.id=`pane${gi}-${i}`; p.setAttribute('role','tabpanel'); p.setAttribute('aria-labelledby',b.id); b.setAttribute('aria-controls',p.id); }
+    b.tabIndex=b.getAttribute('aria-selected')==='true'?0:-1;
+    b.addEventListener('click',()=>sel(b));
+    b.addEventListener('keydown',arrowTabs(btns,i,sel)); }); });
+
+/* índice desplegable en pantallas estrechas */
+(function(){ const b=$('#tocBtn'), t=$('#toc'); if(!b) return;
+  const set=o=>{ t.classList.toggle('open',o); b.setAttribute('aria-expanded',o); };
+  b.addEventListener('click',()=>set(!t.classList.contains('open')));
+  t.addEventListener('click',e=>{ if(e.target.closest('a')) set(false); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&t.classList.contains('open')){ set(false); b.focus(); } }); })();
+
+/* ── bucle agéntico ── */
+const LOOP=[
+`● Read index.html
+● Read ejemplos/06-handlers.yml
+
+→ «El tema 6 explica notify,
+   pero no tiene ejemplo.»`,
+`Plan:
+  1. ejemplos/06-handlers.yml
+  2. Copiarlo al tema 6 con su salida
+
+→ Dos cambios pequeños.`,
+`● Write ejemplos/06-handlers.yml
+● Bash ansible-lint ejemplos/   [Allow]
+
+  [Accept] [Reject]   ← tú apruebas`,
+`● ansible-lint: 0 errores ✓
+● El tema 6 muestra el ejemplo ✓
+
+→ ¿Falla? Vuelve a «Leer» y repite.`];
+const lb=$$('#loop .card'); function loopShow(i){ lb.forEach((b,k)=>b.setAttribute('aria-pressed',k===i)); $('#loopTxt').textContent=LOOP[i]; }
+lb.forEach(b=>b.addEventListener('click',()=>loopShow(+b.dataset.i))); loopShow(0);
+
+/* ── soluciones ── */
+$('#solBtn').addEventListener('click',()=>{ const b=$('#solBtn'), on=b.getAttribute('aria-pressed')!=='true'; b.setAttribute('aria-pressed',on); $$('details.sol').forEach(d=>d.open=on); });
+
+/* ── modo presentación ── */
+let cur=0, present=false; const pres=[...slides];
+function show(i){ cur=Math.max(0,Math.min(pres.length-1,i)); pres.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  $('#pCount').textContent=(cur+1)+' / '+pres.length; $('#pProg').style.width=((cur+1)/pres.length*100)+'%';
+  pres[cur].scrollTop=0; fit(pres[cur]); if(pres[cur].id) history.replaceState(null,'','#'+pres[cur].id); $('#pSol').style.visibility=pres[cur].querySelector('details.sol')?'visible':'hidden'; }
+/* el texto crece hasta llenar la pantalla sin desbordar (máx. 30px, mín. 14px) */
+function fit(s){ if(!present) return; s.style.fontSize=''; if(s.id==='glosario') return;
+  const ok=px=>{ s.style.fontSize=px+'px'; return s.scrollHeight<=s.clientHeight+1 && s.scrollWidth<=s.clientWidth+1 && [...s.querySelectorAll('.tw,pre,.tree')].every(t=>t.scrollWidth<=t.clientWidth+1); };
+  let lo=14, hi=Math.min(34,Math.round(innerWidth/50)); if(ok(hi)) return;
+  while(hi-lo>1){ const m=(lo+hi)>>1; if(ok(m)) lo=m; else hi=m; } ok(lo); }
+addEventListener('resize',()=>{ if(present) fit(pres[cur]); });
+document.addEventListener('toggle',()=>{ if(present) fit(pres[cur]); },true);
+function enter(i){ const k=i==null?currentIndex():i; present=true; document.body.classList.add('present'); show(k); }
+function exit(){ present=false; document.body.classList.remove('present'); pres.forEach(s=>{ s.classList.remove('active'); s.style.fontSize=''; });
+  if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); const s=pres[cur]; requestAnimationFrame(()=>s.scrollIntoView({block:'start'})); }
+function currentIndex(){ let best=0,bd=1e9; pres.forEach((s,k)=>{ const d=Math.abs(s.getBoundingClientRect().top-70); if(d<bd){bd=d;best=k;} }); return best; }
+function togSol(){ const d=pres[cur]&&pres[cur].querySelector('details.sol'); if(d){ d.open=!d.open; if(d.open) setTimeout(()=>d.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'}),30); } }
+$('#presBtn').addEventListener('click',()=>enter());
+$$('[data-present]').forEach(b=>b.addEventListener('click',()=>enter(0)));
+$('#pPrev').addEventListener('click',()=>show(cur-1)); $('#pNext').addEventListener('click',()=>show(cur+1)); $('#pExit').addEventListener('click',exit); $('#pSol').addEventListener('click',togSol);
+function full(){ try{ if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); else document.exitFullscreen().catch(()=>{}); }catch(e){} }
+$('#pFull').addEventListener('click',full);
+document.addEventListener('keydown',e=>{
+  const tag=(e.target.tagName||'').toLowerCase(); if(['input','select','textarea'].includes(tag)||document.body.classList.contains('lab-on')) return;
+  if(!present && (e.key==='p'||e.key==='P')){ enter(); e.preventDefault(); return; }
+  if(!present) return;
+  if(e.key===' '&&e.target.closest&&e.target.closest('button,a,summary')) return; // espacio pulsa el botón con foco
+  if(['ArrowRight','PageDown',' '].includes(e.key)){ show(cur+1); e.preventDefault(); }
+  else if(['ArrowLeft','PageUp'].includes(e.key)){ show(cur-1); e.preventDefault(); }
+  else if(e.key==='Home') show(0); else if(e.key==='End') show(pres.length-1);
+  else if(e.key==='Escape') exit(); else if(e.key==='f'||e.key==='F') full(); else if(e.key==='s'||e.key==='S') togSol();
+});
+let tx=null; document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',e=>{ if(!present||tx==null) return; const dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>70) show(cur+(dx<0?1:-1)); tx=null; },{passive:true});
+document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(!a||!present) return; const k=pres.findIndex(s=>s.id===a.getAttribute('href').slice(1)); if(k>=0){ e.preventDefault(); show(k); } });
+
+/* ── portada: bucle agéntico animado ── */
+(function hero(){ const c=$('#heroCanvas'); if(!c) return; const g=c.getContext('2d'); let t=0;
+  const cx=280, cy=250, R=170, L=['leer','planificar','actuar','verificar'], col=['#b6e4fa','#7acef4','#3dcc9c','#ffb86b'];
+  function draw(){ g.clearRect(0,0,520,520);
+    g.lineWidth=3; g.strokeStyle='rgba(182,228,250,.35)'; g.setLineDash([8,8]); g.beginPath(); g.arc(cx,cy,R,0,7); g.stroke(); g.setLineDash([]);
+    L.forEach((l,i)=>{ const a=-Math.PI/2+i*Math.PI/2, x=cx+R*Math.cos(a), y=cy+R*Math.sin(a), on=Math.floor(((t/(2*Math.PI))%1)*4)===i;
+      g.beginPath(); g.arc(x,y,on?30:24,0,7); g.fillStyle='#0b2742'; g.fill(); g.lineWidth=on?5:3; g.strokeStyle=col[i]; g.stroke();
+      g.fillStyle='#eef7fd'; g.font='600 15px system-ui,sans-serif'; g.textAlign='center'; g.fillText(l,x,y+(i===2?52:i===0?-40:48)); });
+    const a=-Math.PI/2+t; g.beginPath(); g.arc(cx+R*Math.cos(a),cy+R*Math.sin(a),9,0,7); g.fillStyle='#7acef4'; g.fill();
+    g.font='700 64px ui-monospace,Consolas,monospace'; g.fillStyle='rgba(122,206,244,.9)'; g.textAlign='center'; g.fillText('>_',cx,cy+22);
+    t=(t+0.012)%(2*Math.PI); if(!RM&&vis&&!document.hidden) requestAnimationFrame(draw); else run=false; }
+  let vis=true, run=true; const go=()=>{ if(!run&&!RM&&vis&&!document.hidden){ run=true; requestAnimationFrame(draw); } };
+  new IntersectionObserver(es=>{ vis=es[0].isIntersecting; go(); }).observe(c); document.addEventListener('visibilitychange',go);
+  draw(); })();
+
+/* ── glosario ── */
+const GL=[
+['Conceptos','Agente','Un modelo de lenguaje que usa herramientas en bucle (leer, editar, ejecutar) hasta completar una tarea. Lo contrario de un chat que solo contesta.','Pide «¿qué hace este proyecto?» y fíjate en las líneas ● Read: son herramientas.'],
+['Conceptos','Bucle agéntico','Recoger contexto → planificar → actuar → verificar, repetido hasta terminar.','Diapositiva 0.1: pulsa cada fase.'],
+['Conceptos','Token','Unidad de texto que procesa el modelo (≈ ¾ de palabra). Mide el contexto, el coste y el límite de uso.','/context y /usage.'],
+['Conceptos','Ventana de contexto','Todo lo que el modelo “tiene delante” en la conversación. Se vuelve a procesar en cada mensaje.','/context muestra qué la ocupa.'],
+['Conceptos','Alucinación','Respuesta segura pero falsa (una función, opción o dato que no existe). Por eso se revisa y se prueba.','Pregunta por una opción de una librería y compruébala en su documentación.'],
+['Conceptos','Opus / Sonnet / Haiku','Las tres familias de modelos: potente / equilibrado / rápido y barato. Versiones actuales: 5.5. Por encima está Fable 5.2: gasta el doble de tokens, solo para tareas muy complejas. Mythos no está disponible.','/model opus · /model sonnet'],
+['Conceptos','Esfuerzo (effort)','Cuánto razona el modelo antes de responder: low, medium, high, xhigh, max. Más esfuerzo, más tokens.','/effort medium'],
+['Conceptos','ansible-lint','El revisor de Ansible: lee los playbooks y avisa de errores y malas prácticas. En el taller, todo YAML debe pasarlo sin errores.','ansible-lint ejemplos/'],
+['Conceptos','Criterio de aceptación','Frase comprobable que dice cuándo una funcionalidad está terminada. Guía a Claude y te sirve para revisar.','«Todo YAML pasa ansible-lint sin errores» (requisitos del taller).'],
+['Entorno','Visual Studio Code','Editor de código donde se instala la extensión de Claude Code.','Ctrl+Shift+X → «Claude Code for VS Code».'],
+['Entorno','Git','Sistema que guarda el historial de cambios del proyecto en commits.','Pide a Claude «enséñame los últimos 5 commits».'],
+['Entorno','Commit / push','Commit: guardar una foto de los cambios con un mensaje. Push: subir los commits a GitHub.','«Haz commit de este paso y súbelo a GitHub».'],
+['Entorno','GitHub','Web que aloja repositorios Git: copia en la nube, colaborar y publicar webs con GitHub Pages.','Taller, paso 2.'],
+['Entorno','Repositorio','Carpeta de proyecto gestionada con Git, con todo su historial.','git clone https://github.com/TU-USUARIO/apuntes-ansible.git'],
+['Entorno','GitHub Codespaces','Entorno de desarrollo en la nube: un contenedor Linux con tu repositorio, que abres desde VS Code o el navegador.','Code → Codespaces → Create codespace.'],
+['Entorno','GitHub Pages','Publicación gratuita de webs estáticas desde un repositorio.','Settings → Pages → main / (root).'],
+['Entorno','Markdown (.md)','Texto plano con formato sencillo (# títulos, - listas). Ideal para documentar: ocupa pocos tokens.','README.md, docs/requisitos.md y CLAUDE.md del taller.'],
+['Claude Code','Claude Code','El agente de programación de Anthropic: lee, edita y ejecuta en tu proyecto. Extensión de VS Code, terminal, escritorio y web.','Ctrl+Esc abre el panel.'],
+['Claude Code','Modo Manual','Claude pide permiso antes de cada edición y de casi todos los comandos, mostrando el diff.','Ejercicio «Aprobar cambios en Manual».'],
+['Claude Code','Edit automatically','Claude edita archivos sin preguntar; los comandos siguen preguntando.','Botón «Accept and edit automatically» en un diff.'],
+['Claude Code','Modo Plan','Claude explora y propone un plan; no modifica nada hasta que lo apruebas.','/plan añade validación al formulario'],
+['Claude Code','Modo Auto','Aprueba solo las acciones que pasan sus comprobaciones y pregunta por las arriesgadas.','Ejercicio «Modo Auto».'],
+['Claude Code','Diff','Vista lado a lado del cambio propuesto, con Accept / Reject (también por bloque).','/diff muestra todos los cambios pendientes.'],
+['Claude Code','Rewind / Fork','Volver a un mensaje anterior: deshacer el código o bifurcar la conversación.','Ratón sobre tu mensaje → ⟲, o /rewind.'],
+['Claude Code','Compactar','Resumir la conversación para liberar contexto. También ocurre automáticamente.','/compact conserva solo lo del formulario'],
+['Claude Code','Mención (@) y Alt+K','@archivo para señalar un archivo; Alt+K inserta la selección del editor como @archivo#líneas.','@js/app.js ¿qué hace esta función?'],
+['Claude Code','Comando slash','Comando que empieza por /: integrados (/init, /clear…), de plugins (/plugin:comando) o tuyos (.claude/commands/).','/help los lista.'],
+['Claude Code','/btw','Pregunta al margen que no se añade a la conversación.','/btw ¿qué diferencia hay entre let y const?'],
+['Claude Code','Modo -p (headless)','En la terminal: Claude responde y se cierra, sin sesión interactiva.','claude -p "resume este proyecto" > resumen.md'],
+['Configuración','CLAUDE.md','Archivo que Claude Code lee siempre al empezar: qué es el proyecto, cómo se prueba, normas.','/init lo genera; /memory lo abre.'],
+['Configuración','AGENTS.md','Equivalente a CLAUDE.md que usan otras herramientas de IA. Se importa desde CLAUDE.md con @AGENTS.md.',''],
+['Configuración','settings.json','Configuración de Claude Code (permisos, hooks, plugins…), en .claude/ del proyecto o en ~/.claude/.','/permissions · /config'],
+['Configuración','Permisos allow / ask / deny','Reglas para que una herramienta no pregunte, pregunte siempre o esté prohibida.','"deny": ["Read(./.env)"]'],
+['Configuración','Skill','Carpeta con un SKILL.md (instrucciones y, si hace falta, plantillas o scripts). Claude solo lee su descripción y la carga entera cuando la necesita.','.claude/skills/subir/SKILL.md'],
+['Configuración','Skill de usuario','Skill guardada en ~/.claude/skills: funciona en todos tus proyectos. Las de .claude/skills solo en ese proyecto.','«Crea una skill de usuario en ~/.claude/skills que…» (6.3)'],
+['Configuración','Comando propio','Prompt guardado en .claude/commands/nombre.md. $ARGUMENTS recoge lo que escribes detrás.','/revisar el tema 4'],
+['Configuración','Hook','Comando que Claude Code ejecuta siempre en un evento (PreToolUse puede bloquear, PostToolUse, Stop…). Se configura en settings.json, no en CLAUDE.md.','«Crea un hook que impida leer .env».'],
+['Configuración','Subagente','Agente auxiliar con su propio contexto al que Claude delega subtareas. Varios pueden trabajar a la vez.','«Usa un subagente para buscar dónde se valida el correo».'],
+['Configuración','MCP','Model Context Protocol: estándar para conectar herramientas externas (navegador, documentación, bases de datos). Se declaran en .mcp.json.','/mcp muestra los servidores.'],
+['Plugins','Plugin','Paquete que instala de una vez comandos, skills, subagentes, hooks y servidores MCP. Se instala en la terminal, no en el chat.','claude plugin install NOMBRE@MARKETPLACE'],
+['Plugins','Marketplace','Catálogo de plugins. El oficial, claude-plugins-official, viene añadido; los de la comunidad se añaden en la terminal.','claude plugin marketplace add DietrichGebert/ponytail'],
+['Plugins','superpowers','Plugin oficial con un método de trabajo: entrevista, plan en tareas pequeñas y desarrollo guiado por pruebas.','claude plugin install superpowers@claude-plugins-official'],
+['Plugins','ponytail','Plugin de la comunidad que fuerza la solución más simple que funciona (menos código y tokens).','/ponytail full · /ponytail-audit · /ponytail-review'],
+['Plugins','frontend-design','Skill oficial que Claude usa sola al crear interfaces: elige una dirección visual propia.','«Rediseña la portada: un manual técnico impreso».'],
+['Plugins','impeccable','Plugin de diseño con acciones para evaluar y pulir: critique, audit, polish, adapt…','/impeccable audit index.html'],
+['Plugins','grill-me','Skill de Matt Pocock (plugin mattpocock-skills) que te entrevista, una pregunta cada vez con su respuesta recomendada, antes de programar.','/grill-me quiero añadir un tema de Roles'],
+['Plugins','skills.sh / find-skills','Directorio comunitario de skills y la skill que lo busca desde el chat. Requiere Node.js.','npx skills find formulario']];
+let glCat='Todos'; const cats=['Todos',...new Set(GL.map(g=>g[0]))];
+$('#glTabs').innerHTML=cats.map(c=>`<button type="button" role="tab" aria-controls="glList" aria-selected="${c==='Todos'}" tabindex="${c==='Todos'?0:-1}" data-c="${c}">${c}</button>`).join('');
+const glBtns=$$('#glTabs button'), glSel=b=>{ glCat=b.dataset.c; glBtns.forEach(x=>{ x.setAttribute('aria-selected',x===b); x.tabIndex=x===b?0:-1; }); glDraw(); };
+glBtns.forEach((b,i)=>{ b.addEventListener('click',()=>glSel(b));
+  b.addEventListener('keydown',arrowTabs(glBtns,i,glSel)); });
+function glDraw(){ const q=$('#glQ').value.trim().toLowerCase(); const L=GL.filter(([c,t,d,x])=>(glCat==='Todos'||c===glCat)&&(!q||(t+' '+d+' '+(x||'')).toLowerCase().includes(q)));
+  $('#glList').innerHTML=L.map(([c,t,d,x])=>`<div class="card"><small>${c}</small><b>${esc(t)}</b><p style="margin:.2em 0 0">${esc(d)}</p>${x?`<p class="try"><b>Pruébalo:</b> ${esc(x)}</p>`:''}</div>`).join('')||'<p>No hay términos con esa búsqueda.</p>'; }
+$('#glQ').addEventListener('input',glDraw); glDraw();
+
+if(location.hash){ const el=document.getElementById(location.hash.slice(1)); if(el) setTimeout(()=>el.scrollIntoView({block:'start'}),50); }
+})();
+</script>
+<script src="lab.js"></script>
+</body>
+</html>
