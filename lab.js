@@ -66,6 +66,18 @@ CLAUDE.local.md
 `,
 '__pycache__/tareas.cpython-312.pyc':'(archivo binario de caché de Python)'};
 const IGN=p=>p==='.env'||p.startsWith('__pycache__')||p==='CLAUDE.local.md'||p==='.claude/settings.local.json';
+const GITHUB_SKILL=`---
+name: github
+description: Sincroniza el proyecto con GitHub cuando se pida publicar o sincronizar.
+---
+# Sincronizar con GitHub
+
+1. Revisa la rama, el remoto, git status y git diff; no incluyas secretos ni archivos ignorados.
+2. Consulta el remoto con git fetch y explica los cambios locales y remotos.
+3. Propón un mensaje y pide autorización antes de preparar y confirmar los cambios.
+4. Integra los cambios remotos con merge; si hay conflictos, detente y pide resolverlos. No sobrescribas trabajo ni uses push --force.
+5. Pide autorización antes de git push y comprueba el estado final. Si falla cualquier paso, detente e informa.
+`;
 
 /* ── transformaciones de código que hace "Claude" ── */
 const fixBug=s=>s.replace(/tareas\[numero\]\["hecha"\]/,'tareas[numero - 1]["hecha"]');
@@ -221,6 +233,7 @@ function runPy(E){ const src=E.fs['tareas.py']||'';
 /* ── terminal integrado ── */
 function words(s){ return [...s.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map(m=>m[1]??m[2]??m[3]); }
 function sh(E,line,stdin){
+  if(E.lab==='cli'&&/^irm\s+https:\/\/claude\.ai\/install\.ps1\s*\|\s*iex\s*$/i.test(line)){ E.cliInstalled=true; E.f.add('cli:installed'); return '(Simulador) Claude Code instalado. Abre otra terminal antes de comprobar la versión.'; }
   const red=line.match(/^(.*?)\s>\s*(\S+)\s*$/); if(red){ const o=sh(E,red[1],stdin); E.fs[red[2]]=(o??'')+'\n'; return ''; }
   const pp=line.split(/\s\|\s/); if(pp.length>1){ const o=sh(E,pp[0]); return sh(E,pp.slice(1).join(' | '),o??''); }
   const a=words(line), c=a[0];
@@ -243,7 +256,12 @@ function sh(E,line,stdin){
   case 'pytest': { const r=pytest(E); if(!E.byClaude) E.f.add(r.ok?'pyPass':'pyFail'); return r.txt; }
   case 'echo': return a.slice(1).join(' ');
   case 'git': return git(E,a.slice(1));
-  case 'claude': if(a[1]==='plugin'){ plugin(E,a.slice(2)); return E.out.splice(0).map(o=>o.s).join('').replace(/\n$/,''); }
+  case 'reiniciar-terminal': if(E.lab==='cli'){ if(!E.cliInstalled) return 'Instala Claude Code antes de abrir una terminal nueva.'; E.f.add('cli:restart'); return '(Simulador) Terminal nueva abierta.'; } return 'reiniciar-terminal: command not found';
+  case 'claude': if(E.lab==='cli'&&!E.cliInstalled){ E.f.add('cli:missing'); return 'claude: command not found'; }
+    if(E.lab==='cli'&&!E.f.has('cli:restart')) return '(Simulador) Abre una terminal nueva con reiniciar-terminal antes de continuar.';
+    if(a[1]==='--version'){ E.f.add('cli:version'); return 'Claude Code (versión simulada)'; }
+    if(E.lab==='cli'&&!a[1]){ E.f.add('cli:started'); openPanel(E); if(!E.chat.length) welcome(E); return '(Simulador) Claude Code iniciado. El inicio de sesión real se hace en el navegador; aquí no se solicitan credenciales. Continúa en el panel ✻ Claude Code.'; }
+    if(a[1]==='plugin'){ plugin(E,a.slice(2)); return E.out.splice(0).map(o=>o.s).join('').replace(/\n$/,''); }
     return '(Simulador) La sesión interactiva de claude no está simulada: conversa en el panel ✻ Claude Code.\nAquí sí funcionan los plugins:\n'+hint(E);
   default: return `${c}: command not found (escribe help)`; } }
 
@@ -339,11 +357,11 @@ function cont(E){ const T=E.task; if(!T) return;
       E.fs[s.file]=next; E.snaps.forEach(sn=>(sn.ed||=new Set()).add(s.file)); E.f.add('edit:'+s.file); W(E,`  ⎿ ${verb==='Write'?'Wrote':'Updated'} ${s.file}`,'m'); addCtx(E,2); if(!s.file.startsWith('.claude/')) postHooks(E,verb==='Write'?'Write':'Edit'); if(s.after) s.after(E); T.i++; continue; }
     if(s.tool==='Bash'){ const dn=denied(E,'Bash',s.cmd); if(dn){ W(E,`● Bash ${s.cmd}`,'t'); W(E,`  ⎿ Permission denied: ${dn}`,'e'); E.f.add('denyBash'); if(E.pm===3) E.f.add('denyAuto'); W(E,'Una regla deny lo prohíbe, incluso en modo Auto. No lo ejecuto.'); E.task=null; return; }
       const auto=E.pm===3&&!DANGER.test(s.cmd), allowed=READONLY.test(s.cmd)||settingsAllow(E,s.cmd)||auto;
-      if(!allowed&&!s.ok){ W(E,`● Bash ${s.cmd}`,'t'); if(s.desc) W(E,`  ${s.desc}`,'m'); if(E.pm===3) E.f.add('askedAuto');
+      if((!allowed||s.confirm)&&!s.ok){ W(E,`● Bash ${s.cmd}`,'t'); if(s.desc) W(E,`  ${s.desc}`,'m'); if(E.pm===3) E.f.add('askedAuto');
         E.pend={kind:'bash',title:`¿Ejecutar «${s.cmd}»?`,pre:prefix(s.cmd)}; E.f.add('permAsked'); return; }
       if(!s.ok){ W(E,`● Bash ${s.cmd}`,'t'); if(/pytest/.test(s.cmd)&&settingsAllow(E,s.cmd)) E.f.add('autoAllowed'); if(auto&&!READONLY.test(s.cmd)) E.f.add('autoRan'); } s.ok=false;
       E.byClaude=true; let o; try{ o=s.run?s.run(E):sh(E,s.cmd); } finally{ E.byClaude=false; }
-      W(E,'  ⎿ '+String(o??'').split('\n').join('\n    '),'m'); addCtx(E,4); if(s.after) s.after(E,o); T.i++; continue; }
+      W(E,'  ⎿ '+String(o??'').split('\n').join('\n    '),'m'); addCtx(E,4); if(s.stop&&s.stop(E,o)){ E.task=null; return; } if(s.after) s.after(E,o); T.i++; continue; }
     if(s.tool==='MCP'){ if(!s.ok&&E.pm!==3&&!E.allowMcp){ W(E,`● ${s.name}`,'t'); E.pend={kind:'mcp',title:`¿Usar la herramienta ${s.name.split(' (')[0]}?`}; return; }
       if(!s.ok) W(E,`● ${s.name}`,'t'); s.ok=false; W(E,'  ⎿ '+s.result,'m'); E.f.add('mcpUsed'); addCtx(E,6); if(s.after) s.after(E); T.i++; continue; }
     // subagente: trabaja en su propio contexto; a esta conversación solo llega su resumen (+1 %)
@@ -382,17 +400,20 @@ function slash(E,txt){ const [cmd,...rest]=txt.split(/\s+/), arg=rest.join(' ');
   case '/hooks': { E.f.add('hooks'); const S=settings(E); W(E,S.err?'⎿ '+S.err:S.hooks.length+S.post.length?[...S.hooks.map(h=>['PreToolUse',h]),...S.post.map(h=>['PostToolUse',h])].map(([ev,h])=>`${ev} · matcher "${h.matcher||'*'}" → ${(h.hooks||[]).map(k=>k.command).join(', ')}`).join('\n'):'No hay hooks configurados',S.err?'e':'m'); return; }
   case '/mcp': { E.f.add('mcpView'); const M=mcpServers(E); W(E,M.err?'⎿ '+M.err:['ide ✔ connected (VS Code: diagnósticos)',...M.list.map(n=>`${n} ✔ connected · ${mcpTools(n)}`)].join('\n'),M.err?'e':'m'); return; }
   case '/skills': { E.f.add('skillsView'); const L=skills(E); W(E,L.length?L.map(k=>`${k.name||'(sin name)'} · ${k.desc||'(sin description: Claude no sabrá cuándo usarla)'}`).join('\n'):'No hay skills en .claude/skills/ ni en ~/.claude/skills/','m'); return; }
-  case '/plugins': case '/plugin': if(/^(marketplace|install)$/.test(rest[0]||'')){ E.f.add('pluginInChat'); W(E,'⎿ Los plugins se instalan en la terminal, no en el chat. En el terminal de abajo:\n'+hint(E)+'\n  Después vuelve aquí: sus comandos y skills ya estarán en el panel.','y'); return; } return plugin(E,rest);
+  case '/plugins': case '/plugin': if(/^(marketplace|install)$/.test(rest[0]||'')){ E.f.add('pluginInChat'); W(E,'⎿ En este simulador instala los plugins en el terminal de abajo (en Claude Code real también puedes usar /plugin):\n'+hint(E)+'\n  Después vuelve aquí: sus comandos y skills ya estarán en el panel.','y'); return; } return plugin(E,rest);
   case '/usage': case '/cost': E.f.add('usage'); W(E,`⎿ Uso del plan (simulado): 12 % de la sesión actual · modelo ${E.model}, esfuerzo ${E.effort}\n  Opus y el esfuerzo alto gastan el límite más deprisa que Sonnet o Haiku.`,'m'); return;
   }
   const name=cmd.slice(1).replace(/^ponytail:/,''), f=`.claude/commands/${name}.md`;
   if(/^grill-(me|with-docs)$/.test(name)){ if(!E.plugins.has('mattpocock-skills')){ W(E,`⎿ Unknown command: ${cmd}. Instálalo antes en el terminal: claude plugin install mattpocock-skills@${OFFICIAL}`,'e'); return; } return grillStart(E,arg); }
   if(name==='impeccable'){ if(!E.plugins.has('impeccable')){ W(E,'⎿ Unknown command: /impeccable. Instálalo antes en el terminal: claude plugin install impeccable@impeccable','e'); return; } return impeccable(E,rest); }
   if(/^ponytail(-audit)?$/.test(name)){ if(!E.plugins.has('ponytail')){ W(E,`⎿ Unknown command: ${cmd}. Instálalo antes en el terminal: claude plugin install ponytail@ponytail`,'e'); return; }
-    if(name==='ponytail'){ E.ponytail=/^(lite|full|ultra)$/.test(arg)?arg:'full'; E.f.add('ponytail:'+E.ponytail); W(E,`PONYTAIL MODE ACTIVE — level: ${E.ponytail}\n⎿ La solución más pequeña que resuelve todo. Cada respuesta termina con lo que no se hizo y los riesgos.`,'ok'); return; }
+    if(name==='ponytail'){ if(arg==='off'){ E.ponytail=null; E.f.add('ponytail:off'); W(E,'⎿ Ponytail desactivado.','m'); return; }
+      if(arg&&!/^(lite|full|ultra)$/.test(arg)){ W(E,'⎿ Uso: /ponytail [lite|full|ultra|off]','e'); return; }
+      E.ponytail=arg||E.ponytail||'full'; E.f.add('ponytail:'+E.ponytail); W(E,`PONYTAIL MODE ACTIVE — level: ${E.ponytail}\n⎿ La solución más pequeña que resuelve todo. Cada respuesta termina con lo que no se hizo y los riesgos.`,'ok'); return; }
     E.f.add('audited'); W(E,'● Skill ponytail-audit','t');
-    E.task={steps:[R('README.md'),R('tareas.py'),R('test_tareas.py'),R('.gitignore'),{say:auditReport(E)}],i:0,it:{}}; cont(E); return; }
+    E.task={steps:[R('README.md'),R('tareas.py'),R('test_tareas.py'),R('.gitignore'),{say:auditReport(E),after:E=>E.f.add(FIX.test(E.fs['tareas.py'])?'audit:fixed':'audit:bug')}],i:0,it:{}}; cont(E); return; }
   const sk=skills(E).find(k=>k.name===name||k.dir===name); if(sk&&E.fs[f]==null){ E.skill=sk; E.f.add('skillUsed'); E.f.add('skillSlash'); E.f.add('skill:'+sk.name); W(E,`● Skill ${sk.name}`,'t'); W(E,'  ⎿ Cargadas las instrucciones de '+sk.path,'m');
+    if(name==='github'&&E.lab==='github'){ const it={plan:()=>['Revisar cambios y remoto.','Confirmar los cambios con permiso.','Fusionar el remoto y, sin conflictos, pedir permiso para subir.']}; E.task={steps:githubSteps(E),i:0,it}; cont(E); return; }
     const it=INTENTS.find(i=>i.id!=='mkskill'&&i.re.test(sk.desc+' '+arg))||INTENTS.find(i=>i.id==='informe'); const ms=arg.split(/\s+/).filter(x=>x in E.fs); E.snaps.push({fs:clone(E.fs),label:txt}); E.task={steps:it.steps(E,txt,ms),i:0,it}; cont(E); return; }
   if(E.fs[f]!=null){ E.f.add('cmd:'+name); if(arg) E.f.add('cmdArg'); const body=E.fs[f].replace(/\$ARGUMENTS/g,arg).trim(); W(E,`⎿ /${name} → ${body.split('\n')[0].slice(0,90)}${body.length>90?'…':''}`,'m'); prompt(E,body); return; }
   W(E,`⎿ Unknown command: ${cmd}. Escribe / para ver el menú.`,'e'); }
@@ -484,6 +505,19 @@ function rewindTo(E,idx){ if(idx==null){ idx=E.snaps.length-1; while(idx>0&&!E.s
 
 /* ── peticiones que entiende el guion (orden = prioridad) ── */
 const R=f=>({tool:'Read',file:f,ro:true});
+function githubSteps(E){ const G=E.git, stop=(_,out)=>/^error:/.test(out);
+  return [{tool:'Bash',cmd:'git status',ro:true},{tool:'Bash',cmd:'git diff',ro:true},
+    {tool:'Bash',cmd:'git fetch origin',desc:'Consultar el remoto simulado',run:E=>{ G.fetched=clone(G.remote); E.f.add('github:fetch'); return 'origin/main actualizado (simulado).'; }},
+    {say:'Hay cambios locales y un commit remoto. Propongo el mensaje «Actualiza el proyecto». Revisa los archivos y autoriza cada operación.'},
+    {tool:'Bash',cmd:'git add . && git commit -m "Actualiza el proyecto"',confirm:true,desc:'Confirmar cambios locales sin incluir archivos ignorados',run:E=>{ git(E,['add','.']); const out=git(E,['commit','-m','Actualiza el proyecto']); E.f.add('github:commit'); return out; }},
+    {tool:'Bash',cmd:'git merge origin/main',confirm:true,desc:'Integrar los cambios remotos',stop,run:E=>{ const local=head(E).tree, remote=G.fetched.tree, base=G.remoteBase;
+      const files=new Set([...Object.keys(base),...Object.keys(local),...Object.keys(remote)]), merged=clone(local);
+      for(const path of files) if(local[path]!==base[path]&&remote[path]!==base[path]&&local[path]!==remote[path]) return `error: conflicto en ${path}. Detente y resuélvelo antes de subir.`;
+      for(const path of files) if(remote[path]!==base[path]){ if(path in remote) merged[path]=remote[path]; else delete merged[path]; }
+      for(const path of Object.keys(E.fs)) if(!IGN(path)&&!(path in merged)) delete E.fs[path]; Object.assign(E.fs,merged);
+      G.branches[G.branch].push({h:hash(),msg:'Merge origin/main',tree:clone(merged)}); E.f.add('github:merge'); return 'Merge realizado: cambios locales y remotos integrados.'; }},
+    {tool:'Bash',cmd:'git push origin main',confirm:true,desc:'Subir la rama integrada al remoto simulado',stop,run:E=>{ if(G.remote.h!==G.fetched.h) return 'error: el remoto cambió; vuelve a consultar antes de subir.'; G.remote=clone(head(E)); E.f.add('github:push'); return 'Rama main subida a origin (simulado).'; }},
+    {tool:'Bash',cmd:'git status',ro:true},{say:'Sincronización terminada. Revisa el resultado y confirma que no se han publicado secretos.'}]; }
 const INTENTS=[
  {id:'mkcmd', re:/^(?!.*\bhooks?\b)(crea|haz|genera|escribe)\b.*(\bcomando\s+(propio|personalizado|llamado|\/)|\.claude\/commands)/i,
   steps:(E,t)=>{ const n=(t.match(/commands\/([\w-]+)\.md/i)||t.match(/comando\s+(?:llamado\s+)?\/?([\w-]+)/i)||[])[1]||'revisar', path=`.claude/commands/${n}.md`;
@@ -510,8 +544,8 @@ const INTENTS=[
   plan:E=>E.plugins.has('frontend-design')?['Elegir una dirección visual propia del tema (skill frontend-design).','Reescribir css/estilo.css.']:['Reescribir css/estilo.css con un estilo moderno.']},
  {id:'mkskill', re:/(crea|haz|genera|escribe)\b.*\bskill\b/i,
   steps:(E,t)=>{ const n=(t.match(/(?:llamada|nombre|named)\s+["«]?([\w-]+)/i)||[])[1]||'informe-tests'; const path=`.claude/skills/${n}/SKILL.md`;
-    const body=`---\nname: ${n}\ndescription: Genera un informe de los tests en informe-tests.md. Úsala cuando el usuario pida un informe, resumen o estado de los tests.\n---\n# Informe de tests\n\n1. Ejecuta \`python -m pytest\`.\n2. Escribe informe-tests.md con:\n   - Fecha, total de tests, cuántos pasan y cuántos fallan\n   - Una línea por test fallido con la causa probable\n3. No modifiques el código del proyecto.\n`;
-    return [{tool:'Edit',file:path,apply:()=>body,after:E=>E.f.add('skillMade')},{say:`Skill creada en ${path}. La descripción le dice a Claude cuándo usarla: revísala en el editor. Se aplicará en las próximas conversaciones cuando pidas un informe de tests.`}]; },
+    const body=n==='github'?GITHUB_SKILL:`---\nname: ${n}\ndescription: Genera un informe de los tests en informe-tests.md. Úsala cuando el usuario pida un informe, resumen o estado de los tests.\n---\n# Informe de tests\n\n1. Ejecuta \`python -m pytest\`.\n2. Escribe informe-tests.md con:\n   - Fecha, total de tests, cuántos pasan y cuántos fallan\n   - Una línea por test fallido con la causa probable\n3. No modifiques el código del proyecto.\n`;
+    return [{tool:'Edit',file:path,apply:()=>body,after:E=>E.f.add('skillMade')},{say:`Skill creada en ${path}. Revisa la descripción y los pasos en el editor.${n==='github'?' Invócala con /github.':' Se aplicará cuando pidas un informe de tests.'}`}]; },
   plan:()=>['Crear .claude/skills/<nombre>/SKILL.md con name, description (qué hace y cuándo usarla) e instrucciones paso a paso.']},
  {id:'mkhook', re:/\b(crea|haz|añade|configura|pon)\b.*\bhooks?\b/i,
   steps:(E,t)=>{ const env=/\.env|secret|clave|contraseñ/i.test(t), tests=/test|pytest|prueba/i.test(t);
@@ -657,6 +691,8 @@ const SPECS={
   checks:[['Existe .claude/commands/revisar.md',E=>E.fs['.claude/commands/revisar.md']!=null,'＋ en el explorador → .claude/commands/revisar.md, o pídeselo en el chat'],['El comando usa $ARGUMENTS',E=>/\$ARGUMENTS/.test(E.fs['.claude/commands/revisar.md']||''),'¿Has guardado con Ctrl+S?'],['Has lanzado /revisar con un archivo',E=>has(E,'cmd:revisar')&&has(E,'cmdArg')],['Claude ha hecho la revisión sin modificar nada',E=>has(E,'reviewed')&&E.fs['tareas.py']===BASE['tareas.py'],'El texto del comando debe pedir una revisión (p. ej. “Revisa @$ARGUMENTS…”).']]},
  'e-skill':{note:'Panel abierto. No hay skills en el proyecto.',setup:openPanel,
   checks:[['Existe .claude/skills/<nombre>/SKILL.md con name y description',E=>skills(E).some(k=>k.name&&k.desc),'Pide en el chat: crea una skill llamada informe-tests que… (o escríbela tú con ＋).'],['La descripción dice cuándo usarla (informe de tests)',E=>skills(E).some(k=>/informe/i.test(k.desc))],['Has abierto el SKILL.md en el editor',E=>[...E.f].some(x=>/^open:\.claude\/skills\//.test(x))],['Has empezado una conversación nueva',E=>has(E,'newConv')],['Claude ha elegido la skill por sí solo',E=>has(E,'skillUsed'),'En la conversación nueva pide: hazme el informe de los tests'],['Existe informe-tests.md',E=>E.fs['informe-tests.md']!=null]]},
+ 'e-github':{note:'Proyecto y remoto simulados: hay un cambio local y otro distinto en origin/main. No se conecta a GitHub ni modifica tu repositorio real.',setup:E=>{ openPanel(E); E.lab='github'; E.fs['notas-locales.md']='Trabajo local pendiente.\n'; E.git.remoteBase=clone(head(E).tree); E.git.remote={h:'remoto1',tree:{...clone(E.git.remoteBase),'README.md':E.fs['README.md']+'\nCambio del equipo en GitHub.\n'}}; },
+  checks:[['Has creado la skill github con instrucciones de seguridad',E=>E.fs['.claude/skills/github/SKILL.md']===GITHUB_SKILL,'Pide: crea una skill llamada github para sincronizar con GitHub'],['Has revisado el archivo de la skill',E=>has(E,'open:.claude/skills/github/SKILL.md'),'Abre .claude/skills/github/SKILL.md en el explorador'],['Has invocado /github y consultado el remoto',E=>has(E,'skill:github')&&has(E,'github:fetch'),'En el chat: /github y permite git fetch'],['Has autorizado el commit y fusionado los cambios remotos',E=>has(E,'github:commit')&&has(E,'github:merge'),'Revisa y permite el commit y el merge'],['Has autorizado el push sin publicar el secreto',E=>has(E,'github:push')&&!('.env' in E.git.remote.tree)&&E.git.remote.tree['notas-locales.md']!=null&&/Cambio del equipo/.test(E.git.remote.tree['README.md']||''),'Permite git push cuando se solicite']]},
  'e-modelo':{note:'Panel abierto con Sonnet y esfuerzo medium.',setup:openPanel,
   checks:[['Has elegido Haiku con /model',E=>has(E,'model:Haiku'),'/model haiku'],['Has bajado el esfuerzo a low con /effort',E=>has(E,'effort:low'),'/effort low'],['Has preguntado algo sencillo con Haiku y low',E=>has(E,'cheapAsk'),'Pregunta: ¿qué hace este proyecto?'],['Ahora estás en Opus con esfuerzo high',E=>E.model==='Opus'&&E.effort==='high','/model opus y /effort high'],['Has mirado el consumo con /usage',E=>has(E,'usage')]]},
  'e-rewind2':{note:'Panel abierto en modo Manual.',setup:openPanel,
@@ -681,8 +717,12 @@ const SPECS={
   checks:[['Sin MCP, Claude ha respondido de memoria',E=>has(E,'docsMissing'),'Pregunta: ¿cómo se parametriza un test según la documentación actual de pytest?'],['.mcp.json declara el servidor context7',E=>mcpServers(E).list.some(n=>/context7/i.test(n)),'Pide: añade el MCP de context7'],['Claude ha consultado la documentación con el MCP',E=>has(E,'docsUsed'),'Repite la pregunta'],['test_tareas.py tiene un test parametrizado',E=>/@pytest\.mark\.parametrize/.test(E.fs['test_tareas.py'])],['Los tests pasan',E=>pytest(E).ok]]},
  'e-mcp3':{note:'Proyecto <code>visor</code>: un visor de animación web con three.js que muestra un cubo de prueba. Blender está abierto con el addon <i>MCP for Blender</i> activado. No hay <code>.mcp.json</code>.',setup:E=>{ openPanel(E); E.fs={}; E.git.branches.main[0].tree={}; for(const f in VISOR) base(E,f,VISOR[f]); },
   checks:[['Sin MCP, Claude no puede controlar Blender',E=>has(E,'blenderMissing'),'Pide: haz en Blender un robot low-poly con un ciclo de caminar y expórtalo a assets/robot.glb'],['.mcp.json declara el servidor blender',E=>mcpServers(E).list.some(n=>/blender/i.test(n)),'Pide: añade el MCP de blender'],['Has comprobado el servidor con /mcp',E=>has(E,'mcpView')],['Claude ha creado y exportado assets/robot.glb desde Blender',E=>E.fs['assets/robot.glb']!=null,'Repite la petición del paso 1 y aprueba cada herramienta'],['js/visor.js carga el robot y su animación',E=>{ const v=E.fs['js/visor.js']||''; return /GLTFLoader/.test(v)&&/robot\.glb/.test(v)&&/AnimationMixer/.test(v); },'Pide: carga assets/robot.glb en el visor con su animación']]},
- 'e-ponytail':{note:'Panel abierto. Ningún plugin instalado. <code>completar()</code> tiene un bug. Los plugins se instalan en el <b>terminal</b>, no en el chat.',setup:openPanel,
+ 'e-cli':{note:'Terminal PowerShell simulada. Claude Code CLI aún no está instalado. No se ejecutan descargas ni se inicia sesión real.',setup:E=>{ E.lab='cli'; E.cliInstalled=false; },
+  checks:[['Has comprobado que claude no está instalado',E=>has(E,'cli:missing'),'En el terminal: claude --version'],['Has ejecutado el instalador oficial simulado',E=>has(E,'cli:installed'),'En el terminal: irm https://claude.ai/install.ps1 | iex'],['Has abierto una terminal nueva',E=>has(E,'cli:restart'),'En este simulador: reiniciar-terminal'],['Has comprobado la versión',E=>has(E,'cli:version'),'En la terminal nueva: claude --version'],['Has iniciado Claude Code',E=>has(E,'cli:started'),'En el terminal: claude']]},
+ 'e-ponytail':{note:'Panel abierto. Ningún plugin instalado. <code>completar()</code> tiene un bug. En este simulador los plugins se instalan en el <b>terminal</b>.',setup:openPanel,
   checks:[['Has añadido el marketplace de ponytail',E=>has(E,'mkt'),'En el terminal: claude plugin marketplace add DietrichGebert/ponytail'],['Has instalado el plugin',E=>has(E,'plugin:ponytail'),'En el terminal: claude plugin install ponytail@ponytail'],['Has activado el nivel full',E=>has(E,'ponytail:full'),'/ponytail full'],['Has lanzado la auditoría',E=>has(E,'audited'),'/ponytail-audit'],['Has arreglado el hallazgo 1 y Claude ha comprobado los tests',E=>FIX.test(E.fs['tareas.py'])&&has(E,'claudeTested'),'Pide: arregla 1']]},
+ 'e-ponytail2':{note:'Ponytail ya está instalado en este escenario. <code>completar()</code> tiene un fallo; los tests y la auditoría están simulados.',setup:E=>{ openPanel(E); E.plugins.add('ponytail'); E.mkts.add('ponytail'); },
+  checks:[['Has activado el nivel lite',E=>has(E,'ponytail:lite'),'En el chat: /ponytail lite'],['Has auditado el proyecto antes del arreglo',E=>has(E,'audit:bug'),'En el chat: /ponytail-audit'],['Has corregido el fallo y ejecutado los tests',E=>FIX.test(E.fs['tareas.py'])&&has(E,'claudeTested'),'Pide: arregla 1; acepta la edición y la ejecución de pytest'],['Has repetido la auditoría tras el arreglo',E=>has(E,'audit:fixed'),'/ponytail-audit de nuevo'],['Has desactivado Ponytail',E=>has(E,'ponytail:off')&&!E.ponytail,'En el chat: /ponytail off']]},
  'e-frontend':{note:'Proyecto <code>inscripcion-evento</code>: una página de inscripción sin diseñar (Arial y un botón azul). Ningún plugin instalado.',setup:E=>{ openPanel(E); E.lab='frontend'; E.fs={}; E.git.branches.main[0].tree={}; for(const f in WEB) base(E,f,WEB[f]); },
   checks:[['Sin plugin, Claude ha hecho un diseño genérico',E=>has(E,'designGen'),'Pide: rediseña la página de inscripción'],['Has deshecho ese diseño con Rewind',E=>has(E,'rewind')&&!/Inter/.test(E.fs['css/estilo.css']),'⟲ sobre tu mensaje, o /rewind'],['Has instalado frontend-design desde la terminal',E=>has(E,'plugin:frontend-design'),'En el terminal: claude plugin install frontend-design@claude-plugins-official'],['La skill frontend-design se ha activado sola',E=>has(E,'fdUsed'),'Repite: rediseña la página de inscripción'],['css/estilo.css tiene una paleta propia del tema',E=>/--placa/.test(E.fs['css/estilo.css']||'')]]},
  'e-impeccable':{note:'La página de inscripción ya está rediseñada con frontend-design. Ningún plugin instalado.',setup:E=>{ openPanel(E); E.fs={}; E.git.branches.main[0].tree={}; for(const f in WEB) base(E,f,WEB[f]); base(E,'css/estilo.css',CSS_FD); },
@@ -696,8 +736,8 @@ const SPECS={
 /* cajas que enseña cada ejercicio: chat · term (chat + terminal) · files (archivos, editor y chat) · el resto, VS Code completo */
 const UI={
   ...Object.fromEntries('e-primera e-permiso e-plan e-auto e-modelo e-compact e-clear e-rewind2 e-deny e-hook e-hook2 e-mcp e-mcp2 e-mcp3 e-agentes'.split(' ').map(k=>[k,'chat'])),
-  ...Object.fromEntries('e-deshacer e-reglas2 e-ponytail e-frontend e-impeccable e-grill'.split(' ').map(k=>[k,'term'])),
-  ...Object.fromEntries('e-init e-reglas e-comando e-skill e-skill2 e-permisos'.split(' ').map(k=>[k,'files']))};
+  ...Object.fromEntries('e-deshacer e-reglas2 e-cli e-ponytail e-ponytail2 e-frontend e-impeccable e-grill'.split(' ').map(k=>[k,'term'])),
+  ...Object.fromEntries('e-init e-reglas e-comando e-skill e-github e-skill2 e-permisos'.split(' ').map(k=>[k,'files']))};
 
 /* resumen que aparece al terminar cada laboratorio: qué has trabajado, para qué sirve y cuándo actúa */
 const SUM={
@@ -718,6 +758,7 @@ const SUM={
  'e-deny':['Reglas deny en .claude/settings.json.','Prohibir de forma declarativa lo que nunca debe pasar (leer secretos, borrar).','Antes de cada acción y en cualquier modo, Auto incluido: deny gana a allow.'],
  'e-comando':['Un comando propio en .claude/commands/.','Guardar un prompt que repites y lanzarlo con /nombre y argumentos.','Solo cuando tú lo escribes: /revisar archivo.'],
  'e-skill':['Una skill creada por Claude y elegida por su descripción.','Enseñarle un procedimiento con pasos y formato fijos, sin explicarlo cada vez.','Cuando tu petición encaja con la description; Claude solo lee el resto de la skill entonces.'],
+ 'e-github':['Una skill /github que revisa, confirma, fusiona y publica.','Repetir la sincronización con controles humanos, sin subir secretos ni sobrescribir cambios remotos.','Al invocarla; ante un conflicto se detiene antes del push.'],
  'e-skill2':['Una skill escrita a mano e invocada con /nombre.','Imponer tu formato (docstrings en español) en vez del que elegiría Claude.','Cuando escribes /documentar, o cuando Claude ve que la petición encaja con la description.'],
  'e-hook':['Un hook PreToolUse que bloquea .env.','Una regla con lógica (tu script) que se cumple siempre, no una indicación que se puede olvidar.','Antes de cada Read, Edit o Write: si el script sale con código 2, la acción se bloquea.'],
  'e-hook2':['Un hook PostToolUse que ejecuta pytest.','Detectar al momento que una edición rompe algo, aunque Claude no lo compruebe.','Después de cada Edit o Write de Claude, automáticamente.'],
@@ -725,7 +766,9 @@ const SUM={
  'e-mcp2':['El servidor MCP context7 de documentación.','Que Claude consulte la documentación actual en vez de responder de memoria.','Cuando pides algo de una librería; Claude llama a resolve-library-id y get-library-docs.'],
  'e-mcp3':['El servidor MCP de Blender y la integración de un modelo glTF en un visor web.','Que Claude maneje una aplicación externa y lleve el resultado a tu proyecto: modelo, animación y el código que lo carga.','Cuando la tarea necesita Blender: debe estar abierto con su addon, y cada herramienta pide permiso.'],
  'e-grill':['El plugin mattpocock-skills y su skill /grill-me.','Decidir tú los detalles antes de que Claude programe: una pregunta cada vez, con su recomendación.','Cuando la lanzas con /grill-me; al final deja el plan escrito en docs/plan.md.'],
+ 'e-cli':['La instalación y comprobación de Claude Code CLI en PowerShell.','Disponer del comando claude aparte de la extensión de VS Code.','Tras instalarlo y abrir una terminal nueva; el acceso real puede requerir autenticación en el navegador.'],
  'e-ponytail':['El plugin ponytail: instalar, nivel full y /ponytail-audit.','Un plugin trae comandos y skills hechos; ponytail busca la solución más pequeña y audita por prioridades.','/ponytail-audit cuando tú lo lanzas; el nivel full queda activo en toda la sesión.'],
+ 'e-ponytail2':['La auditoría antes y después de un arreglo y los niveles de Ponytail.','Comprobar el resultado y distinguir un fallo corregido de los riesgos que siguen pendientes.','/ponytail cambia el nivel y /ponytail off lo desactiva; la auditoría se ejecuta cuando la solicitas.'],
  'e-frontend':['El plugin oficial frontend-design: una skill sin comandos.','Que Claude diseñe con una dirección propia del tema en vez del aspecto genérico de una web hecha con IA.','Sola, cuando pides crear o rediseñar una interfaz: Claude la elige por su descripción.'],
  'e-impeccable':['El plugin impeccable: una skill con comandos para evaluar (critique, audit) y corregir (polish…).','Revisar una interfaz como lo haría un diseñador y un auditor, y arreglar lo que encuentran.','Cuando escribes /impeccable comando; su hook, si lo activas, tras cada edición de la interfaz.'],
  'e-agentes':['Subagentes lanzados a la vez, cada uno con una tarea independiente.','Repartir el trabajo: va más rápido y tu conversación solo recibe los resúmenes, no los archivos.','Cuando lo pides («usa N subagentes…») o cuando Claude decide delegar; los tuyos se crean con /agents.']};
@@ -763,6 +806,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <span class="sp"></span>
   <button class="btn small" id="labReset" type="button" title="Vuelve al punto de partida">↺ <span class="hide-s">Reiniciar</span></button>
   <button class="btn small" id="labCheck" type="button" title="Corrige sin enseñar la solución">✔ Comprobar</button>
+  <button class="btn small" id="labHint" type="button" title="Muestra una pista para el siguiente paso pendiente">Pista</button>
   <button class="btn small primary" id="labSol" type="button">Solución</button>
   <button class="btn small" id="labClose" type="button" aria-label="Salir a los apuntes" title="Salir a los apuntes (Esc)">✕ <span class="hide-s">Salir a los apuntes</span></button>
  </div>
@@ -901,17 +945,17 @@ $('#labPrev').addEventListener('click',()=>{ if(dirty) save(); E.file=file; open
 // confirm() está bloqueado en la web publicada: se confirma pulsando dos veces
 const rb=$('#labReset'), rbHtml=rb.innerHTML; let rbArm=0;
 rb.addEventListener('click',()=>{ if(E.hist.length&&Date.now()-rbArm>4000){ rbArm=Date.now(); rb.textContent='¿Seguro? Pulsa otra vez'; setTimeout(()=>rb.innerHTML=rbHtml,4000); return; } rbArm=0; rb.innerHTML=rbHtml; delete envs[EX[cur].id]; open(cur); });
-$('#labCheck').addEventListener('click',()=>evaluate(false)); $('#labSol').addEventListener('click',()=>evaluate(true));
+$('#labCheck').addEventListener('click',()=>evaluate('check')); $('#labHint').addEventListener('click',()=>evaluate('hint')); $('#labSol').addEventListener('click',()=>evaluate('solution'));
 document.addEventListener('keydown',e=>{ if($('#lab').hidden||['INPUT','TEXTAREA'].includes(e.target.tagName)) return; if(e.key==='Escape'&&!e.ctrlKey&&!e.metaKey) close(); },true);
 
-function evaluate(showSol){ if(dirty) save(); const s=EX[cur], spec=SPECS[s.id]||{};
+function evaluate(mode){ if(dirty) save(); const s=EX[cur], spec=SPECS[s.id]||{}, showSol=mode==='solution';
   const rs=(spec.checks||[]).map(([t,fn,h])=>{ let ok=false; try{ ok=!!fn(E); }catch(e){} return {t,ok,h}; });
   const n=rs.filter(r=>r.ok).length;
   let h=`<div class="lab-res${n===rs.length?' all':''}"><h3>${n===rs.length?'✓ ¡Todo correcto!':`${n} de ${rs.length} comprobaciones`}</h3>
-   <ul class="lab-chk">${rs.map(r=>`<li class="${r.ok?'ok':'bad'}"><span aria-hidden="true">${r.ok?'✓':'✗'}</span><div>${esc(r.t)}${!r.ok&&r.h&&showSol?`<small>${esc(r.h)}</small>`:''}</div><span class="sr">${r.ok?'correcto':'pendiente'}</span></li>`).join('')}</ul>`;
+  <ul class="lab-chk">${rs.map(r=>`<li class="${r.ok?'ok':'bad'}"><span aria-hidden="true">${r.ok?'✓':'✗'}</span><div>${esc(r.t)}${!r.ok&&(showSol||mode==='hint'&&r===rs.find(x=>!x.ok))?`<small>${esc(r.h||'Revisa este paso en el enunciado y acepta los permisos necesarios.')}</small>`:''}</div><span class="sr">${r.ok?'correcto':'pendiente'}</span></li>`).join('')}</ul>`;
   const sm=SUM[s.id]; if(sm&&n===rs.length) h+=`<p class="lab-sum"><b>Qué has trabajado:</b> ${esc(sm[0])} <b>Para qué sirve:</b> ${esc(sm[1])} <b>Cuándo actúa:</b> ${esc(sm[2])}</p>`;
   if(showSol){ h+='</div>'; const d=s.querySelector('details.sol').cloneNode(true); d.open=true; d.querySelectorAll('.copy').forEach(x=>x.remove()); h+=d.outerHTML; }
-  else h+=(n<rs.length?`<p class="mut">¿Atascado? <b>Solución</b> muestra los pasos y una pista para cada comprobación pendiente.</p>`:'')+'</div>';
+  else h+=(n<rs.length?`<p class="mut">Usa <b>Pista</b> para el siguiente paso o <b>Solución</b> para ver el recorrido completo.</p>`:'')+'</div>';
   E.res=h; const res=$('#labRes'); res.innerHTML=h; res.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); }
 const m=location.hash.match(/^#lab-(e-.+)$/); if(m){ const k=EX.findIndex(s=>s.id===m[1]); if(k>=0) open(k); }
 }
@@ -932,6 +976,9 @@ function selfTest(){ const E=makeEnv('e-permiso'); termRun(E,'python -m pytest')
   X=makeEnv('e-permisos'); go(X,'ejecuta los tests','2'); X.f.add('open:.claude/settings.local.json'); newConv(X); go(X,'ejecuta los tests'); go(X,'/permissions'); done(X,'e-permisos');
   X=makeEnv('e-deny'); go(X,'añade una regla deny para que no lea .env ni use rm'); go(X,'¿qué api key hay en .env?'); X.pm=3; go(X,'borra la carpeta __pycache__'); done(X,'e-deny');
   X=makeEnv('e-skill2'); go(X,'documenta tareas.py'); rewindTo(X,null); X.fs['.claude/skills/documentar/SKILL.md']='---\nname: documentar\ndescription: Añade docstrings en español a las funciones. Úsala cuando pidan documentar código.\n---\n1. Resumen, Parámetros y Devuelve.\n2. Ejecuta los tests.\n'; go(X,'/documentar tareas.py'); done(X,'e-skill2');
+  X=makeEnv('e-github'); console.assert(SPECS['e-github'].checks.every(([,fn])=>!fn(X)),'lab: github empieza sin pasos completados'); go(X,'crea una skill llamada github para sincronizar con GitHub'); X.f.add('open:.claude/skills/github/SKILL.md'); go(X,'/github'); done(X,'e-github');
+  X=makeEnv('e-github'); X.fs['README.md']+='\nCambio local incompatible.\n'; go(X,'crea una skill llamada github para sincronizar con GitHub'); go(X,'/github'); console.assert(!X.f.has('github:push')&&!X.f.has('github:merge')&&/conflicto/.test(X.chat.at(-1).a),'lab: github se detiene ante un conflicto');
+  X=makeEnv('e-github'); go(X,'crea una skill llamada github para sincronizar con GitHub'); ccSend(X,'/github'); for(let n=0;X.pend&&!/git push/.test(X.pend.title)&&n<10;n++) ccAnswer(X,'1','Allow'); console.assert(X.pend&&/git push/.test(X.pend.title),'lab: github pide permiso antes de publicar'); ccAnswer(X,'3','Reject'); console.assert(!X.f.has('github:push')&&X.git.remote.h==='remoto1','lab: github no publica si se rechaza el push');
   X=makeEnv('e-hook'); go(X,'¿qué api key hay en .env?'); go(X,'crea un hook que impida leer .env'); go(X,'/hooks'); go(X,'¿qué api key hay en .env?'); done(X,'e-hook');
   X=makeEnv('e-hook2'); go(X,'crea un hook que ejecute los tests después de cada edición'); go(X,'/hooks'); go(X,'añade colores a la salida de listar'); rewindTo(X,null); done(X,'e-hook2');
   X=makeEnv('e-mcp'); go(X,'abre https://example.com y dime el título'); go(X,'añade el MCP de playwright'); go(X,'/mcp'); go(X,'abre https://example.com y dime el título'); done(X,'e-mcp');
@@ -947,8 +994,12 @@ function selfTest(){ const E=makeEnv('e-permiso'); termRun(E,'python -m pytest')
   X=makeEnv('e-mcp3'); go(X,'añade el MCP de blender'); ccSend(X,b3); ccAnswer(X,'2','Always allow'); console.assert(!X.pend&&X.fs['assets/robot.glb']!=null,'lab: Always allow en MCP no vuelve a preguntar');
   X=makeEnv('e-rewind2'); go(X,'añade una función eliminar con su test'); go(X,'añade prioridad a las tareas'); go(X,'/rewind'); done(X,'e-rewind2');
   X=makeEnv('e-clear'); go(X,'/context'); go(X,'/clear'); go(X,'añade una función eliminar con su test'); go(X,'/resume'); go(X,'/resume 1'); done(X,'e-clear');
+  X=makeEnv('e-cli'); console.assert(SPECS['e-cli'].checks.every(([,fn])=>!fn(X)),'lab: cli empieza sin comprobaciones completadas');
+  ['claude --version','irm https://claude.ai/install.ps1 | iex','reiniciar-terminal','claude --version','claude'].forEach(t=>termRun(X,t)); done(X,'e-cli');
   X=makeEnv('e-ponytail'); go(X,'/plugin install ponytail'); console.assert(!X.plugins.size&&X.f.has('pluginInChat'),'lab: en el chat no se instalan plugins');
   termRun(X,'claude plugin marketplace add DietrichGebert/ponytail'); termRun(X,'claude plugin install ponytail@ponytail'); ['/ponytail full','/ponytail-audit','arregla 1'].forEach(t=>go(X,t)); done(X,'e-ponytail');
+  X=makeEnv('e-ponytail2'); console.assert(SPECS['e-ponytail2'].checks.every(([,fn])=>!fn(X)),'lab: ponytail2 empieza sin comprobaciones completadas');
+  ['/ponytail lite','/ponytail-audit','arregla 1','/ponytail-audit','/ponytail off'].forEach(t=>go(X,t)); done(X,'e-ponytail2');
   X=makeEnv('e-frontend'); go(X,'rediseña la página de inscripción'); rewindTo(X,null); termRun(X,'claude plugin install frontend-design@claude-plugins-official'); go(X,'rediseña la página de inscripción'); done(X,'e-frontend');
   X=makeEnv('e-impeccable'); termRun(X,'claude plugin install impeccable@impeccable'); console.assert(!X.plugins.size,'lab: impeccable necesita antes su marketplace');
   termRun(X,'claude plugin marketplace add pbakaus/impeccable'); termRun(X,'claude plugin install impeccable@impeccable');

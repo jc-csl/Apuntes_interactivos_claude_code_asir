@@ -330,7 +330,7 @@ body.lab-on{overflow:hidden}
 .lab-in input{flex:1;background:transparent;border:0;color:inherit;font:inherit;outline:none;padding:0;min-width:4em}
 .lab-term .ps{color:#9ece6a} .lab-term .ps b{color:#7aa2f7;font-weight:400}
 .lab-term .e{color:#ff7a90} .lab-term .m{color:#8fb0cc} .lab-term .y{color:#e0af68}
-.lab-res{margin-top:18px;border:2px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--surface)}
+.lab-res{margin-top:18px;border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:var(--surface)}
 .lab-res:empty{display:none}
 .lab-res.all{border-color:var(--ok)}
 .lab-res h3{margin:0 0 .5em}
@@ -419,6 +419,7 @@ main:focus{outline:none}
   .lab-ex{overflow:visible;border-right:0;border-bottom:1px solid var(--line)}
   .lab-idx{max-height:35vh;border-right:0;border-bottom:1px solid var(--line)}
   .vs-win{grid-template-columns:minmax(0,1fr)}
+  .vs-win[data-ui="term"]{grid-template-columns:minmax(0,1fr)}
   .vs-exp{border-right:0;border-bottom:1px solid #1d4566}
   .vs-exp ul{display:flex;flex-wrap:wrap;max-height:84px}
   .vs-main{height:70vh;border-right:0;border-bottom:1px solid #1d4566}
@@ -1314,13 +1315,31 @@ description: Guarda y sube los cambios a GitHub.
 │ ● Write informe-tests.md         [Accept]</code></pre></div>
   </details>
 </section>
+<section class="slide ex" id="e-github" data-title="Crear una skill /github" data-level="2">
+  <span class="kicker">Skills · GitHub</span>
+  <h2>Crea una skill para sincronizar con GitHub</h2>
+  <details class="pre"><summary>ℹ️ Antes de empezar</summary><p>Una skill de proyecto guarda un procedimiento en <code>.claude/skills/github/SKILL.md</code>. Este ejercicio usa un repositorio y un remoto simulados: no accede a GitHub ni sube tus archivos reales.</p></details>
+  <p class="sit"><b>Situación.</b> Tienes cambios locales y otra persona ha modificado el README en el remoto. Quieres conservar ambos trabajos.</p>
+  <ol class="goal"><li>Pide a Claude que cree una skill llamada <code>github</code> para sincronizar con GitHub y acepta su creación.</li><li>Abre el archivo de la skill y revisa que pida autorización, excluya secretos y se detenga ante conflictos.</li><li>Invoca <code>/github</code>. Revisa y autoriza la consulta del remoto y el commit.</li><li>Revisa y autoriza la fusión y, si no hay conflictos, el push. Comprueba el resultado.</li></ol>
+  <div class="callout warn"><b>En un proyecto real:</b> revisa también los archivos ya versionados y los nuevos antes del commit; <code>.gitignore</code> no protege secretos que Git ya sigue. Si hay conflictos, resuélvelos antes de continuar. Nunca fuerces el push para ocultarlos.</div>
+  <details class="sol"><summary>Solución</summary><div class="codewrap"><pre class="sh"><code>&gt; crea una skill llamada github para sincronizar con GitHub
+│ Acepta la creación de .claude/skills/github/SKILL.md
+# Abre el archivo y revisa sus instrucciones
+&gt; /github
+│ git status · git diff
+│ git fetch origin               [Allow]
+│ git add . y git commit         [Allow]
+│ git merge origin/main          [Allow]
+│ git push origin main           [Allow]
+│ git status</code></pre></div><p>Si la fusión encuentra un conflicto, se detiene antes del push; este laboratorio solo simula la detección, no su resolución.</p></details>
+</section>
 <section class="slide unit-cover" id="u7" data-title="Unidad 7 · La terminal: el comando claude" data-unit="7">
   <div class="num">07</div>
   <div>
     <span class="kicker">Unidad 7</span>
     <h2>La terminal: el comando <code>claude</code></h2>
-    <p class="lead">El mismo agente en la terminal. Hace falta para instalar plugins.</p>
-    <ul><li>Instalar <code>claude</code></li><li>Entrar, hablar y salir</li><li>Más comandos útiles</li></ul>
+    <p class="lead">El mismo agente en la terminal, con comandos para administrar el entorno.</p>
+    <ul><li>Instalar <code>claude</code></li><li>Entrar, hablar y salir</li><li>Más comandos útiles</li><li>🧪 Practica: <a href="#e-cli">instalar Claude Code CLI</a></li></ul>
   </div>
 </section>
 <section class="slide" id="s7-1" data-title="Instalar claude">
@@ -1394,13 +1413,46 @@ claude -c</code></pre></div>
     </div>
   </div>
 </section>
+<section class="slide" id="s7-4" data-title="Claude CLI en la práctica">
+  <span class="kicker">7.4 · Ejemplos</span>
+  <h2>Claude CLI: comandos de uso diario</h2>
+  <div class="cols">
+    <div class="stack"><h3>En la terminal</h3><div class="codewrap"><pre class="sh"><code>claude --version           # versión instalada
+claude doctor              # diagnóstico
+claude auth status         # estado de la sesión
+claude "explica el proyecto"
+claude -c                  # continuar la última sesión
+claude -r                  # elegir una sesión anterior
+claude --permission-mode plan
+claude -p "resume README.md"  # respuesta y salida</code></pre></div></div>
+    <div class="stack"><h3>Dentro de Claude</h3><div class="codewrap"><pre class="sh"><code>&gt; /help                    # ayuda
+&gt; /context                 # uso del contexto
+&gt; /model                   # elegir modelo
+&gt; /compact                 # resumir la conversación
+&gt; /exit                    # volver a la terminal</code></pre></div><div class="callout warn"><b>Recuerda:</b> <code>claude ...</code> se ejecuta en la terminal; <code>/...</code>, dentro de la sesión. Las consultas reales requieren acceso a Claude y pueden consumir cuota.</div></div>
+  </div>
+</section>
+<section class="slide ex" id="e-cli" data-title="Instalar Claude Code CLI" data-level="1">
+  <span class="kicker">Terminal · Instalación</span>
+  <h2>Instala Claude Code CLI en Windows</h2>
+  <details class="pre"><summary>ℹ️ Antes de empezar</summary><p>La CLI se instala aparte de la extensión de VS Code. En Windows necesitas Git for Windows. Este laboratorio simula PowerShell: no descarga software ni pide credenciales.</p></details>
+  <p class="sit"><b>Situación.</b> El comando <code>claude</code> todavía no está disponible en el equipo simulado.</p>
+  <ol class="goal"><li>Comprueba la versión y observa el error.</li><li>Ejecuta el instalador oficial para PowerShell.</li><li>Abre una terminal nueva: aquí se simula con <code>reiniciar-terminal</code>.</li><li>Comprueba la versión y ejecuta <code>claude</code>.</li></ol>
+  <div class="callout"><b>En un equipo real:</b> cierra y abre PowerShell; el primer inicio puede pedir autenticación en el navegador. <code>reiniciar-terminal</code> solo existe en el simulador.</div>
+  <details class="sol"><summary>Solución</summary><div class="codewrap"><pre class="sh"><code>claude --version
+│ claude: command not found
+irm https://claude.ai/install.ps1 | iex
+reiniciar-terminal       # solo en el simulador
+claude --version
+claude</code></pre></div></details>
+</section>
 <section class="slide unit-cover" id="u8" data-title="Unidad 8 · Plugins" data-unit="8">
   <div class="num">08</div>
   <div>
     <span class="kicker">Unidad 8</span>
     <h2>Plugins</h2>
     <p class="lead">Un plugin instala de una vez skills, comandos, hooks y más.</p>
-    <ul><li>Qué es y cómo se instala</li><li>ponytail: el código más simple</li><li>frontend-design: diseño con criterio</li><li>impeccable: criticar, auditar y pulir</li><li>grill-me: que te entreviste</li><li>Buscar y elegir plugins</li><li>🧪 Practica: <a href="#e-ponytail">4 ejercicios</a> al final de la unidad</li></ul>
+    <ul><li>Qué es y cómo se instala</li><li>ponytail: el código más simple</li><li>frontend-design: diseño con criterio</li><li>impeccable: criticar, auditar y pulir</li><li>grill-me: que te entreviste</li><li>Buscar y elegir plugins</li><li>🧪 Practica: <a href="#e-ponytail">5 ejercicios</a> al final de la unidad</li></ul>
   </div>
 </section>
 <section class="slide" id="s8-1" data-title="Qué es e instalar un plugin">
@@ -1411,7 +1463,7 @@ claude -c</code></pre></div>
       <ul class="dots">
         <li><b>Plugin</b> = paquete con skills, comandos, subagentes, hooks o MCP</li>
         <li><b>Marketplace</b> = catálogo de plugins. El oficial, <code>claude-plugins-official</code>, ya viene añadido</li>
-        <li>Se instala <b>en la terminal</b>, no en el chat</li>
+        <li>En Claude Code real puedes instalar desde <code>/plugin</code> o desde la terminal; en el simulador usamos la <b>terminal</b></li>
         <li><b>Usuario</b> (por defecto): vale en todos tus proyectos. Se apunta en <code>~/.claude/settings.json</code></li>
         <li><b>Proyecto</b> (<code>--scope project</code>): solo en esta carpeta. Se apunta en <code>.claude/settings.json</code>, va a Git y lo recibe el equipo</li>
         <li>Los archivos se descargan siempre en <code>~/.claude/plugins/</code></li>
@@ -1514,6 +1566,79 @@ claude plugin install frontend-design@claude-plugins-official
       <tr><td><b>caveman</b> <small>comunidad</small></td><td>Respuestas ultracortas</td></tr>
     </table></div>
   </div>
+</section>
+<section class="slide ex" id="e-ponytail" data-title="Instalar y usar Ponytail" data-level="2">
+  <span class="kicker">Plugins · Ponytail</span>
+  <h2>Instala Ponytail y audita el proyecto</h2>
+  <details class="pre"><summary>ℹ️ Antes de empezar</summary><p>Un plugin de terceros puede incluir skills y comandos. Revisa su procedencia antes de instalarlo. El laboratorio simula la instalación y las respuestas: no descarga nada ni modifica tu equipo.</p></details>
+  <p class="sit"><b>Situación.</b> El gestor de tareas tiene un fallo y quieres localizarlo antes de cambiar código.</p>
+  <ol class="goal"><li>Añade el marketplace e instala Ponytail desde el terminal simulado.</li><li>En el chat, activa el nivel <code>full</code> y ejecuta <code>/ponytail-audit</code>.</li><li>Lee los hallazgos por prioridad. Pide arreglar el primero y aprueba los cambios y las pruebas.</li></ol>
+  <div class="callout"><b>Fíjate en:</b> la auditoría informa de riesgos; no corrige nada hasta que lo pides. Una solución pequeña no debe eliminar validaciones ni pruebas necesarias.</div>
+  <details class="sol"><summary>Solución</summary><div class="codewrap"><pre class="sh"><code># Terminal
+claude plugin marketplace add DietrichGebert/ponytail
+claude plugin install ponytail@ponytail
+# Chat de Claude
+&gt; /ponytail full
+&gt; /ponytail-audit
+&gt; arregla 1
+│ Revisa y acepta la edición y la ejecución de pytest</code></pre></div></details>
+</section>
+<section class="slide ex" id="e-ponytail2" data-title="Ponytail: comprobar el arreglo" data-level="2">
+  <span class="kicker">Plugins · Ponytail</span>
+  <h2>Compara dos auditorías</h2>
+  <details class="pre"><summary>ℹ️ Antes de empezar</summary><p>La auditoría examina el proyecto y ordena los hallazgos. Repetirla después de un cambio permite comprobar qué queda pendiente. El resultado de este ejercicio es simulado.</p></details>
+  <p class="sit"><b>Situación.</b> Ponytail ya está instalado y <code>completar()</code> marca la tarea equivocada.</p>
+  <ol class="goal"><li>Activa <code>lite</code> en el chat y audita el proyecto.</li><li>Corrige el primer hallazgo y permite ejecutar los tests.</li><li>Repite la auditoría y compara los hallazgos: ¿qué riesgo queda?</li><li>Desactiva Ponytail con <code>/ponytail off</code>.</li></ol>
+  <div class="callout warn"><b>Atención:</b> que el test existente pase no demuestra que todos los casos límite estén cubiertos.</div>
+  <details class="sol"><summary>Solución</summary><div class="codewrap"><pre class="sh"><code>&gt; /ponytail lite
+&gt; /ponytail-audit
+&gt; arregla 1
+│ Acepta la edición y permite los tests
+&gt; /ponytail-audit
+│ El índice está corregido; falta validar los números fuera de rango.
+&gt; /ponytail off</code></pre></div></details>
+</section>
+<section class="slide ex" id="e-frontend" data-title="Diseñar con frontend-design" data-level="2">
+  <span class="kicker">Plugins · Diseño</span>
+  <h2>Compara un diseño con y sin skill</h2>
+  <details class="pre"><summary>ℹ️ Antes de empezar</summary><p>La skill frontend-design puede activarse al pedir una interfaz. En este ejercicio su comportamiento y la instalación están simulados.</p></details>
+  <p class="sit"><b>Situación.</b> Una página de inscripción necesita un diseño propio.</p>
+  <ol class="goal"><li>Pide que rediseñe la página y acepta el cambio.</li><li>Deshazlo con Rewind.</li><li>Instala <code>frontend-design</code> desde el terminal.</li><li>Repite la petición y observa qué skill se activa; acepta los cambios.</li></ol>
+  <details class="sol"><summary>Solución</summary><div class="codewrap"><pre class="sh"><code>&gt; rediseña la página de inscripción
+│ Acepta el cambio y usa ⟲ Rewind
+claude plugin install frontend-design@claude-plugins-official
+&gt; rediseña la página de inscripción
+│ ● Skill frontend-design · acepta los cambios</code></pre></div></details>
+</section>
+<section class="slide ex" id="e-impeccable" data-title="Evaluar una interfaz con impeccable" data-level="2">
+  <span class="kicker">Plugins · Diseño</span>
+  <h2>Critica, audita y corrige una interfaz</h2>
+  <details class="pre"><summary>ℹ️ Antes de empezar</summary><p>Una crítica de diseño y una auditoría técnica responden a preguntas distintas. Revisa las correcciones y vuelve a comprobarlas.</p></details>
+  <p class="sit"><b>Situación.</b> La página ya tiene diseño, pero puede presentar problemas de accesibilidad.</p>
+  <ol class="goal"><li>Añade el marketplace de impeccable e instala el plugin en el terminal.</li><li>Consulta el menú y solicita una crítica y una auditoría de <code>index.html</code>.</li><li>Aplica <code>polish</code>, acepta los cambios y repite la auditoría.</li></ol>
+  <details class="sol"><summary>Solución</summary><div class="codewrap"><pre class="sh"><code>claude plugin marketplace add pbakaus/impeccable
+claude plugin install impeccable@impeccable
+&gt; /impeccable
+&gt; /impeccable critique index.html
+&gt; /impeccable audit index.html
+&gt; /impeccable polish index.html
+│ Acepta los cambios
+&gt; /impeccable audit index.html</code></pre></div></details>
+</section>
+<section class="slide ex" id="e-grill" data-title="Preparar un cambio con grill-me" data-level="2">
+  <span class="kicker">Plugins · Planificación</span>
+  <h2>Decide los detalles antes de programar</h2>
+  <details class="pre"><summary>ℹ️ Antes de empezar</summary><p>Una entrevista permite aclarar requisitos antes de escribir código. Puedes aceptar una recomendación o tomar otra decisión.</p></details>
+  <p class="sit"><b>Situación.</b> Quieres añadir una fecha límite al gestor de tareas.</p>
+  <ol class="goal"><li>Instala <code>mattpocock-skills</code> desde el terminal.</li><li>Inicia <code>/grill-me</code> con la idea de la fecha límite.</li><li>Responde todas las preguntas; toma al menos una decisión propia.</li><li>Acepta guardar el plan y comprueba que no se ha modificado el código.</li></ol>
+  <details class="sol"><summary>Solución</summary><div class="codewrap"><pre class="sh"><code>claude plugin install mattpocock-skills@claude-plugins-official
+&gt; /grill-me quiero añadir una fecha límite a las tareas
+&gt; sí
+&gt; sí
+&gt; solo la fecha, sin aviso de vencida
+&gt; ok
+&gt; sí
+│ Acepta la creación de docs/plan.md</code></pre></div></details>
 </section>
 <section class="slide unit-cover" id="u9" data-title="Unidad 9 · Permisos" data-unit="9">
   <div class="num">09</div>
@@ -1943,7 +2068,7 @@ claude mcp add navegador -- npx @playwright/mcp@latest --extension
         <li>Reúne las guías del autor: <i>Claude Code en VS Code</i>, <i>Taller de nuevo proyecto</i> y <i>Skills avanzados</i></li>
         <li>Revisado con la documentación oficial en diciembre de 2026</li>
         <li>El laboratorio es un simulador: no se conecta a ningún servicio</li>
-        <li>Código fuente: <a href="https://github.com/jc-csl/Apuntes_interactivos_Claude_code">github.com/jc-csl/Apuntes_interactivos_Claude_code</a></li>
+        <li>Código fuente: <a href="https://github.com/jc-csl/Apuntes_interactivos_claude_code_asir">github.com/jc-csl/Apuntes_interactivos_claude_code_asir</a></li>
       </ul>
       <p style="margin:0">Para saber más: <a href="https://code.claude.com/docs/es/vs-code">Claude Code en VS Code</a> · <a href="https://code.claude.com/docs/en/commands">Comandos</a> · <a href="https://code.claude.com/docs/en/skills">Skills</a> · <a href="https://code.claude.com/docs/en/discover-plugins">Plugins</a> · <a href="https://www.anthropic.com/engineering/claude-code-best-practices">Buenas prácticas</a> · <a href="https://academy.claude.com/es/courses">Anthropic Academy</a></p>
     </div>

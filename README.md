@@ -21,6 +21,19 @@ No incluye el taller largo de creación de proyectos. Las ideas necesarias para 
 
 ## Usarlo
 
+### En línea
+
+Abre los [apuntes en GitHub Pages](https://jc-csl.github.io/Apuntes_interactivos_claude_code_asir/).
+
+### En local
+
+Clona el repositorio y entra en su carpeta:
+
+```bash
+git clone https://github.com/jc-csl/Apuntes_interactivos_claude_code_asir.git
+cd Apuntes_interactivos_claude_code_asir
+```
+
 Abre `index.html` directamente en el navegador. No necesita servidor ni conexión.
 
 - <kbd>P</kbd> presenta las diapositivas.
@@ -28,11 +41,14 @@ Abre `index.html` directamente en el navegador. No necesita servidor ni conexió
 - <kbd>S</kbd> muestra una solución.
 - <kbd>Esc</kbd> sale del modo presentación.
 - El laboratorio simulado se abre desde el ejercicio más cercano.
+- Los laboratorios incluyen la instalación simulada de Claude Code CLI en Windows y prácticas independientes de instalación y uso de Ponytail e Impeccable. No instalan software ni solicitan credenciales.
+- En la unidad de skills puedes crear y probar `/github` con un remoto simulado, incluida la detección de conflictos antes de subir.
+- **Comprobar** muestra el progreso; **Pista** ayuda con el siguiente paso y **Solución** muestra el recorrido completo.
 
 ## Estructura
 
 ```text
-claude_code_asir/
+Apuntes_interactivos_claude_code_asir/
 ├── index.html    guía reducida y laboratorios
 ├── lab.js        simulador de Claude Code
 ├── img/          imágenes del material
